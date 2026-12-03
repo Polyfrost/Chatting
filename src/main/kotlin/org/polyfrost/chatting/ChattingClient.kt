@@ -10,12 +10,15 @@ import org.polyfrost.chatting.compat.ChatImpressiveAnimationCompat
 import org.polyfrost.chatting.compat.TextTunnelsCompat
 import org.polyfrost.chatting.config.ChattingConfig
 import org.polyfrost.chatting.hud.ChatWindowHud
-import org.polyfrost.chatting.translate.ChatTranslatorHooks
 import org.polyfrost.oneconfig.api.event.v1.EventManager
 import org.polyfrost.oneconfig.api.event.v1.events.ResourceFinishedLoading
 import org.polyfrost.oneconfig.api.event.v1.events.ServerJoinEvent
 import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
+
+//? if = 1.8.9 {
+/*import org.polyfrost.chatting.translate.ChatTranslatorHooks
+*///?}
 
 object ChattingClient : ClientModInitializer {
 
