@@ -37,6 +37,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import org.polyfrost.chatting.translate.ChatTranslatorHooks;
 
 //? if >=26 {
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -107,6 +108,11 @@ public abstract class ChatScreenMixin extends Screen {
             "§e§lDelete From History",
             "§b§lNORMAL CLICK§r §8- §7Full Message",
             "§b§l" + CHATTING$SHORTCUT_KEY + " CLICK§r §8- §7Single Line"
+    );
+
+    @Unique private static final List<String> CHATTING$TRANSLATE_TOOLTIP = List.of(
+            "§e§lTranslate Message",
+            "§7Translates this message into your language"
     );
 
     @Unique private static final List<String> CHATTING$SEARCH_TOOLTIP = List.of("§eSearch Chat");
@@ -355,6 +361,11 @@ public abstract class ChatScreenMixin extends Screen {
                     chatScale, mx, by, CHATTING$COPY_TOOLTIP, () -> chatting$copyAction(acc, messageIndex, lineIndex));
             slot++;
         }
+        if (cfg.getChatTranslate()) {
+            chatting$button(graphics, Textures.TRANSLATE, stripStart + slot * (ChatButtons.BUTTON_WIDTH + ChatButtons.BUTTON_GAP), top,
+                    chatScale, mx, by, CHATTING$TRANSLATE_TOOLTIP, () -> chatting$translateAction(acc, lineIndex));
+            slot++;
+        }
         if (cfg.getChatDelete()) {
             chatting$button(graphics, Textures.DELETE, stripStart + slot * (ChatButtons.BUTTON_WIDTH + ChatButtons.BUTTON_GAP), top,
                     chatScale, mx, by, CHATTING$DELETE_TOOLTIP, () -> chatting$deleteAction(acc, lineIndex));
@@ -404,6 +415,11 @@ public abstract class ChatScreenMixin extends Screen {
         } else {
             ChatScreenshot.copyText(chatting$entryLines(acc, messageIndex), chatting$messageForLine(acc, lineIndex), fmt);
         }
+    }
+
+    @Unique
+    private void chatting$translateAction(ChatComponentAccessor acc, int lineIndex) {
+        ChatTranslatorHooks.translateMessage(chatting$messageForLine(acc, lineIndex));
     }
 
     @Unique

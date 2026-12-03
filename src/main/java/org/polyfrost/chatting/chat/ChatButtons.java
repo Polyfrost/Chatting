@@ -22,6 +22,7 @@ public final class ChatButtons {
     public static int perLineButtonCount() {
         int count = 0;
         if (ChattingConfig.INSTANCE.getChatCopy()) count++;
+        if (ChattingConfig.INSTANCE.getChatTranslate()) count++;
         if (ChattingConfig.INSTANCE.getChatDelete()) count++;
         return count;
     }
