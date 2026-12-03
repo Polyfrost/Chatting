@@ -22,6 +22,9 @@ public final class ChatButtons {
     public static int perLineButtonCount() {
         int count = 0;
         if (ChattingConfig.INSTANCE.getChatCopy()) count++;
+        //? if = 1.8.9 {
+        /*if (ChattingConfig.INSTANCE.getChatTranslate()) count++;
+        *///?}
         if (ChattingConfig.INSTANCE.getChatDelete()) count++;
         return count;
     }

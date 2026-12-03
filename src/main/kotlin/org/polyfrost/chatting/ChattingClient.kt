@@ -29,6 +29,9 @@ object ChattingClient : ClientModInitializer {
         EventManager.register(ServerJoinEvent::class.java, Runnable { ChatHeadsCompat.reevaluate() })
         EventManager.register(ServerJoinEvent::class.java, Runnable { ChatImpressiveAnimationCompat.reevaluate() })
         EventManager.register(TickEvent.End::class.java, Runnable { HeadTextures.tick() })
+        //? if = 1.8.9 {
+        /*EventManager.register(TickEvent.End::class.java, Runnable { org.polyfrost.chatting.translate.ChatTranslatorHooks.tick() })
+        *///?}
         // default skins are reloaded in place
         EventManager.register(ResourceFinishedLoading::class.java, Runnable { HeadTextures.invalidate() })
     }

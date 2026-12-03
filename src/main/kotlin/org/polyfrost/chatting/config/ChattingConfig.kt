@@ -284,6 +284,38 @@ object ChattingConfig : Config(
         get() = modEnabled && field
 
     @Switch(
+        title = "Auto Translate Chat", category = "Translation",
+        description = "Translate every incoming chat message into your target language. The translation is shown as an extra line under the original. Messages already in your language are skipped."
+    )
+    var autoTranslate = false
+        get() = modEnabled && field
+
+    @Switch(
+        title = "Translate Button", category = "Translation",
+        description = "Show a translate button next to the copy button on each chat message (open chat and hover a message)."
+    )
+    var chatTranslate = true
+        get() = modEnabled && field
+
+    @Switch(
+        title = "Match Game Language", category = "Translation",
+        description = "Translate into your Minecraft language (Options > Language). Turn this off to pick a language below."
+    )
+    var translateMatchGame = true
+
+    @Dropdown(
+        title = "Target Language", category = "Translation",
+        options = [
+            "English", "Chinese (Simplified)", "Chinese (Traditional)", "Spanish", "Hindi", "Arabic",
+            "Portuguese", "Bengali", "Russian", "Japanese", "German", "French", "Korean", "Turkish",
+            "Italian", "Vietnamese", "Polish", "Ukrainian", "Dutch", "Indonesian", "Thai", "Persian",
+            "Urdu", "Nepali", "Swedish", "Greek", "Czech", "Romanian", "Hebrew"
+        ],
+        description = "The language messages are translated into. Only used when Match Game Language is off."
+    )
+    var translateTarget = 0
+
+    @Switch(
         title = "Show Chat Heads", category = "Chat Heads",
         description = "Show the chat heads of players in chat.",
     )

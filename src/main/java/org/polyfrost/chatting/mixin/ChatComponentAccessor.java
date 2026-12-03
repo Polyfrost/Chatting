@@ -46,5 +46,8 @@ public interface ChatComponentAccessor {
 
     /*@Accessor("hasNewMessagesSinceScroll")
     boolean chatting$hasNewMessagesSinceScroll();
+
+    @Invoker("addMessage")
+    void chatting$addMessage(net.minecraft.network.chat.Component component, int chatLineId, int updateCounter, boolean displayOnly);
     *///?}
 }

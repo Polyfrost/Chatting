@@ -23,6 +23,7 @@ public final class Textures {
     public static final Identifier DELETE = new Identifier("chatting", "delete.png");
     public static final Identifier SCREENSHOT = new Identifier("chatting", "screenshot.png");
     public static final Identifier SEARCH = new Identifier("chatting", "search.png");
+    public static final Identifier TRANSLATE = new Identifier("chatting", "translate.png");
     *///?}
 
     private Textures() {
