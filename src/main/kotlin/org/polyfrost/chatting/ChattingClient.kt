@@ -16,9 +16,7 @@ import org.polyfrost.oneconfig.api.event.v1.events.ServerJoinEvent
 import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 
-//? if = 1.8.9 {
-/*import org.polyfrost.chatting.translate.ChatTranslatorHooks
-*///?}
+import org.polyfrost.chatting.translate.ChatTranslatorHooks
 
 object ChattingClient : ClientModInitializer {
 
@@ -35,9 +33,7 @@ object ChattingClient : ClientModInitializer {
         EventManager.register(ServerJoinEvent::class.java, Runnable { ChatImpressiveAnimationCompat.reevaluate() })
         EventManager.register(TickEvent.End::class.java, Runnable { HeadTextures.tick() })
 
-        //? if = 1.8.9 {
-        /*EventManager.register(TickEvent.End::class.java, Runnable { ChatTranslatorHooks.tick() })
-        *///?}
+        EventManager.register(TickEvent.End::class.java, Runnable { ChatTranslatorHooks.tick() })
 
         // default skins are reloaded in place
         EventManager.register(ResourceFinishedLoading::class.java, Runnable { HeadTextures.invalidate() })
