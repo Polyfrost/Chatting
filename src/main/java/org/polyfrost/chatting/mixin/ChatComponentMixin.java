@@ -44,9 +44,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import java.util.ArrayList;
 import java.util.List;
-//? if = 1.8.9 {
-/*import org.polyfrost.chatting.translate.ChatTranslatorHooks;
-*///?}
+import org.polyfrost.chatting.translate.ChatTranslatorHooks;
 import net.minecraft.client.gui.Font;
 //? if > 1.8.9 <=1.21.10 {
 /*import com.llamalad7.mixinextras.sugar.Local;
@@ -219,6 +217,7 @@ public class ChatComponentMixin implements ChatComponentHook {
 
     @Inject(method = "addMessageToDisplayQueue", at = @At("HEAD"), cancellable = true)
     private void chatting$detectHead(GuiMessage guiMessage, CallbackInfo ci) {
+        if (!chatting$refreshing) ChatTranslatorHooks.onIncoming((Component) guiMessage.content(), 0, false);
         if (ChatTabs.INSTANCE.shouldFilter() && !ChatTabs.INSTANCE.shouldRender((Component) guiMessage.content())) {
             ci.cancel();
             return;

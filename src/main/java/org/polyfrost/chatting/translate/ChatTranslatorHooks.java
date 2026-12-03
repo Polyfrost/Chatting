@@ -1,18 +1,27 @@
 package org.polyfrost.chatting.translate;
 
-// Minecraft-facing glue for the translator. Only the 1.8.9 (Ornithe) build uses it.
-//? if = 1.8.9 {
-/*import net.minecraft.client.Minecraft;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.text.LiteralText;
 import org.polyfrost.chatting.config.ChattingConfig;
+//? if = 1.8.9 {
+/*import net.minecraft.text.LiteralText;
 import org.polyfrost.chatting.mixin.ChatComponentAccessor;
+*///?}
 
+// Minecraft-facing glue for the translator (all supported versions).
 public final class ChatTranslatorHooks {
 
-    // the game's chat tick counter, updated every time the chat renders
+    //? if = 1.8.9 {
+    /*// the game's chat tick counter, updated every time the chat renders
     private static int gameTick = 0;
 
+    // Called from the chat render hook so printed lines get the right fade timing.
+    public static void noteTick(int ticks) {
+        gameTick = ticks;
+    }
+
+    *///?}
     private ChatTranslatorHooks() {
     }
 
@@ -21,12 +30,7 @@ public final class ChatTranslatorHooks {
         ChatTranslator.drain(ChatTranslatorHooks::print);
     }
 
-    // Called from the chat render hook so printed lines get the right fade timing.
-    public static void noteTick(int ticks) {
-        gameTick = ticks;
-    }
-
-    // Called for every message added to chat (before Chatting's own handling).
+    // Called for every new message added to chat (before Chatting's own handling).
     public static void onIncoming(Component component, int updateCounter, boolean displayOnly) {
         if (displayOnly || ChatTranslator.emitting) return;
         ChattingConfig cfg = ChattingConfig.INSTANCE;
@@ -44,8 +48,17 @@ public final class ChatTranslatorHooks {
     private static void print(String line) {
         Minecraft mc = Minecraft.getInstance();
         if (mc == null || mc.gui == null) return;
-        ((ChatComponentAccessor) mc.gui.getChat())
-                .chatting$addMessage((Component) (Object) new LiteralText(line), 0, gameTick, false);
+        //? if >=26.2 {
+        ChatComponent chat = mc.gui.hud.getChat();
+        //?} else {
+        /*ChatComponent chat = mc.gui.getChat();
+        *///?}
+        //? if = 1.8.9 {
+        /*((ChatComponentAccessor) chat).chatting$addMessage((Component) (Object) new LiteralText(line), 0, gameTick, false);
+        *///?} elif >=26.1 {
+        chat.addClientSystemMessage(Component.literal(line));
+        //?} else {
+        /*chat.addMessage(Component.literal(line));
+        *///?}
     }
 }
-*///?}
