@@ -44,6 +44,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import java.util.ArrayList;
 import java.util.List;
+//? if = 1.8.9 {
+/*import org.polyfrost.chatting.translate.ChatTranslatorHooks;
+*///?}
 import net.minecraft.client.gui.Font;
 //? if > 1.8.9 <=1.21.10 {
 /*import com.llamalad7.mixinextras.sugar.Local;
@@ -268,7 +271,7 @@ public class ChatComponentMixin implements ChatComponentHook {
     // 1.8.9 adds history and display lines together, so keep filtered messages in history
     @Inject(method = "addMessage(Lnet/minecraft/network/chat/Component;IIZ)V", at = @At("HEAD"), cancellable = true)
     private void chatting$detectHead(Component component, int chatLineId, int updateCounter, boolean displayOnly, CallbackInfo ci) {
-        org.polyfrost.chatting.translate.ChatTranslatorHooks.onIncoming(component, updateCounter, displayOnly);
+        ChatTranslatorHooks.onIncoming(component, updateCounter, displayOnly);
         if ((ChatTabs.INSTANCE.shouldFilter() && !ChatTabs.INSTANCE.shouldRender(component))
             || (ChatSearch.INSTANCE.shouldFilter() && !ChatSearch.INSTANCE.matches(component))) {
             chatting$keepInHistory(component, chatLineId, updateCounter, displayOnly);
@@ -524,7 +527,7 @@ public class ChatComponentMixin implements ChatComponentHook {
 
     @Inject(method = "render", at = @At("HEAD"), cancellable = true)
     private void chatting$beginChatWindow(int ticks, CallbackInfo ci) {
-        org.polyfrost.chatting.translate.ChatTranslatorHooks.noteTick(ticks);
+        ChatTranslatorHooks.noteTick(ticks);
         if (ChatWindowHud.shouldHideForVisibility(((ChatComponent) (Object) this).isChatFocused())) {
             chatting$posed = false;
             ci.cancel();

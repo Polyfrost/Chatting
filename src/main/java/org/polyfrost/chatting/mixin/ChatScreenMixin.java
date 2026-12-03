@@ -37,6 +37,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+//? if = 1.8.9 {
+/*import org.polyfrost.chatting.translate.ChatTranslatorHooks;
+*///?}
 
 //? if >=26 {
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -423,7 +426,7 @@ public abstract class ChatScreenMixin extends Screen {
     //? if = 1.8.9 {
     /*@Unique
     private void chatting$translateAction(ChatComponentAccessor acc, int lineIndex) {
-        org.polyfrost.chatting.translate.ChatTranslatorHooks.translateMessage(chatting$messageForLine(acc, lineIndex));
+        ChatTranslatorHooks.translateMessage(chatting$messageForLine(acc, lineIndex));
     }
 
     *///?}
