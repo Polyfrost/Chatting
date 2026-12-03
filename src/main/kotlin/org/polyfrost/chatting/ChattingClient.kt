@@ -1,3 +1,4 @@
+
 package org.polyfrost.chatting
 
 import net.fabricmc.api.ClientModInitializer
@@ -9,6 +10,7 @@ import org.polyfrost.chatting.compat.ChatImpressiveAnimationCompat
 import org.polyfrost.chatting.compat.TextTunnelsCompat
 import org.polyfrost.chatting.config.ChattingConfig
 import org.polyfrost.chatting.hud.ChatWindowHud
+import org.polyfrost.chatting.translate.ChatTranslatorHooks
 import org.polyfrost.oneconfig.api.event.v1.EventManager
 import org.polyfrost.oneconfig.api.event.v1.events.ResourceFinishedLoading
 import org.polyfrost.oneconfig.api.event.v1.events.ServerJoinEvent
@@ -29,9 +31,11 @@ object ChattingClient : ClientModInitializer {
         EventManager.register(ServerJoinEvent::class.java, Runnable { ChatHeadsCompat.reevaluate() })
         EventManager.register(ServerJoinEvent::class.java, Runnable { ChatImpressiveAnimationCompat.reevaluate() })
         EventManager.register(TickEvent.End::class.java, Runnable { HeadTextures.tick() })
+
         //? if = 1.8.9 {
-        /*EventManager.register(TickEvent.End::class.java, Runnable { org.polyfrost.chatting.translate.ChatTranslatorHooks.tick() })
+        /*EventManager.register(TickEvent.End::class.java, Runnable { ChatTranslatorHooks.tick() })
         *///?}
+
         // default skins are reloaded in place
         EventManager.register(ResourceFinishedLoading::class.java, Runnable { HeadTextures.invalidate() })
     }
