@@ -66,9 +66,7 @@ import net.minecraft.resources.ResourceLocation;
 *///?}
 //? if >=1.21.6 {
 import net.minecraft.client.renderer.RenderPipelines;
-//?} elif >=1.21.4 {
-/*import net.minecraft.client.renderer.RenderType;
-*///?}
+//?}
 
 @Mixin(ChatScreen.class)
 public abstract class ChatScreenMixin extends Screen {
@@ -660,10 +658,6 @@ public abstract class ChatScreenMixin extends Screen {
         graphics.blit((ResourceLocation) icon, x, y, 0f, 0f, size, size, size, size);
         graphics.setColor(1f, 1f, 1f, 1f);
         RenderSystem.disableBlend();
-        *///?} elif <1.21.6 {
-        /*graphics.blit(RenderType::guiTextured, (ResourceLocation) icon, x, y, 0f, 0f, size, size, size, size, color);
-        *///?} elif <1.21.11 {
-        /*graphics.blit(RenderPipelines.GUI_TEXTURED, (ResourceLocation) icon, x, y, 0, 0, size, size, size, size, color);
         *///?} else {
         graphics.blit(RenderPipelines.GUI_TEXTURED, (Identifier) icon, x, y, 0, 0, size, size, size, size, color);
         //?}
