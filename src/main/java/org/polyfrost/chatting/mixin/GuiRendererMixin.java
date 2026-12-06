@@ -146,9 +146,6 @@ public class GuiRendererMixin implements GuiRendererInterface {
                     new Vector4f(1.0F, 1.0F, 1.0F, 1.0F),
                     new Vector3f(),
                     new Matrix4f()
-                    //? if <1.21.11 {
-                    /^, 0.0F
-                    ^///?}
             );
             if (this.firstDrawIndexAfterBlur > 0) {
                 this.executeDrawRange(() -> "GUI before blur", renderTarget, gpuBufferSlice, gpubufferslice, gpubuffer, vertexformat$indextype, 0, Math.min(this.firstDrawIndexAfterBlur, this.draws.size()));

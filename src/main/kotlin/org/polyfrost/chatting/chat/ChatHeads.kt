@@ -22,9 +22,7 @@ import net.minecraft.client.gui.components.PlayerFaceRenderer
 *///?}
 //? if >=1.21.6 {
 import net.minecraft.client.renderer.RenderPipelines
-//?} elif >=1.21.4 {
-/*import net.minecraft.client.renderer.RenderType
-*///?} else
+//?} else
 //import com.mojang.blaze3d.systems.RenderSystem
 //? if >=1.21.10 {
 import com.mojang.authlib.GameProfile
@@ -112,7 +110,6 @@ object ChatHeads {
         }
         val size = head.textureSize
         //? if >=1.21.4 {
-        //~ if <1.21.6 'RenderPipelines.GUI_TEXTURED' -> 'RenderType::guiTextured'
         graphics.blit(RenderPipelines.GUI_TEXTURED, head.texture, x, y, 0f, 0f, head.size, head.size, size, size, size, size, color)
         //?} else
         //withColor(graphics, color) { graphics.blit(head.texture, x, y, head.size, head.size, 0f, 0f, size, size, size, size) }

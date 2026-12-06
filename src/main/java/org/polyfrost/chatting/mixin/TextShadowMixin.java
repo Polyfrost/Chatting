@@ -27,11 +27,7 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 @Mixin(GuiGraphics.class)
 public class TextShadowMixin {
 
-    //? if <=1.21.5 {
-    /^@ModifyArg(method = "drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/util/FormattedCharSequence;III)I", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/util/FormattedCharSequence;IIIZ)I"), index = 5)
-    ^///?} else {
-    @ModifyArg(method = "drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/util/FormattedCharSequence;III)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/util/FormattedCharSequence;IIIZ)V"), index = 5)
-    //?}
+    @ModifyArg(method = "drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/util/FormattedCharSequence;III)I", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/util/FormattedCharSequence;IIIZ)I"), index = 5)
     private boolean chatting$noShadow(boolean shadow) {
         return shadow && !Chatting.noShadowPass;
     }

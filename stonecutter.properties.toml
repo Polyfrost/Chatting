@@ -27,26 +27,6 @@ mod.mc_compat = "1.21.1"
 mod.mc_releases = ["1.21.1"]
 deps.modmenu = "11.0.4"
 
-["1.21.4"]
-mod.mc_compat = "1.21.4"
-mod.mc_releases = ["1.21.4"]
-deps.modmenu = "13.0.4"
-
-["1.21.5"]
-mod.mc_compat = "1.21.5"
-mod.mc_releases = ["1.21.5"]
-deps.modmenu = "14.0.2"
-
-["1.21.8"]
-mod.mc_compat = "1.21.8"
-mod.mc_releases = ["1.21.8"]
-deps.modmenu = "15.0.2"
-
-["1.21.10"]
-mod.mc_compat = "1.21.10"
-mod.mc_releases = ["1.21.10"]
-deps.modmenu = "16.0.1"
-
 ["1.21.11"]
 mod.mc_compat = "1.21.11"
 mod.mc_releases = ["1.21.11"]
