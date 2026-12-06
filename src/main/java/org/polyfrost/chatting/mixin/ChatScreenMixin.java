@@ -115,6 +115,28 @@ public abstract class ChatScreenMixin extends Screen {
             "§7Translates this message into your language"
     );
 
+    //? if = 1.8.9 {
+    /*@Unique private static final List<String> CHATTING$SHOW_ORIGINAL_TOOLTIP = List.of(
+            "§e§lShow Original",
+            "§7Click to bring back the original message"
+    );
+
+    *///?}
+    @Unique private static final List<String> CHATTING$TRANSLATE_INPUT_TOOLTIP = List.of(
+            "§e§lTranslate My Message",
+            "§7Translates what you typed into your chosen language",
+            "§7Click again to get your original text back"
+    );
+
+    //? if = 1.8.9 {
+    /*@Unique private static final int CHATTING$MAX_MESSAGE = 100;
+    *///?} else {
+    @Unique private static final int CHATTING$MAX_MESSAGE = 256;
+    //?}
+
+    @Unique private String chatting$typedText;
+    @Unique private String chatting$translatedText;
+
     @Unique private static final List<String> CHATTING$SEARCH_TOOLTIP = List.of("§eSearch Chat");
     @Unique private static final List<String> CHATTING$DELETE_HISTORY_TOOLTIP = List.of("§eClear Chat History");
     @Unique private static final List<String> CHATTING$SCREENSHOT_TOOLTIP = List.of("§eScreenshot Chat");
@@ -144,7 +166,7 @@ public abstract class ChatScreenMixin extends Screen {
     private void chatting$initSearch(CallbackInfo ci) {
         if (!ChattingConfig.INSTANCE.getModEnabled()) return;
         int boxWidth = width / 4;
-        int buttonRow = 3 * (ChatButtons.BUTTON_WIDTH + 2) + 12;
+        int buttonRow = (ChattingConfig.INSTANCE.getChatTranslateInput() ? 4 : 3) * (ChatButtons.BUTTON_WIDTH + 2) + 12;
         EditBox box = new EditBox(this.font, width - boxWidth - buttonRow,
                 height - CHATTING$SEARCH_BOX_BOTTOM_MARGIN, boxWidth, CHATTING$SEARCH_BOX_HEIGHT, Component.empty());
         box.setMaxLength(100);
@@ -164,7 +186,7 @@ public abstract class ChatScreenMixin extends Screen {
     private void chatting$initSearch(CallbackInfo ci) {
         if (!ChattingConfig.INSTANCE.getModEnabled()) return;
         int boxWidth = width / 4;
-        int buttonRow = 3 * (ChatButtons.BUTTON_WIDTH + 2) + 12;
+        int buttonRow = (ChattingConfig.INSTANCE.getChatTranslateInput() ? 4 : 3) * (ChatButtons.BUTTON_WIDTH + 2) + 12;
         EditBox box = new EditBox(0, this.font, width - boxWidth - buttonRow,
                 height - CHATTING$SEARCH_BOX_BOTTOM_MARGIN, boxWidth, CHATTING$SEARCH_BOX_HEIGHT);
         box.setMaxLength(100);
@@ -363,7 +385,13 @@ public abstract class ChatScreenMixin extends Screen {
         }
         if (cfg.getChatTranslate()) {
             chatting$button(graphics, Textures.TRANSLATE, stripStart + slot * (ChatButtons.BUTTON_WIDTH + ChatButtons.BUTTON_GAP), top,
-                    chatScale, mx, by, CHATTING$TRANSLATE_TOOLTIP, () -> chatting$translateAction(acc, lineIndex));
+                    chatScale, mx, by,
+                    //? if = 1.8.9 {
+                    /*chatting$translateTooltip(acc, lineIndex),
+                    *///?} else {
+                    CHATTING$TRANSLATE_TOOLTIP,
+                    //?}
+                    () -> chatting$translateAction(acc, lineIndex));
             slot++;
         }
         if (cfg.getChatDelete()) {
@@ -419,7 +447,53 @@ public abstract class ChatScreenMixin extends Screen {
 
     @Unique
     private void chatting$translateAction(ChatComponentAccessor acc, int lineIndex) {
+        //? if = 1.8.9 {
+        /*List<ChatMessage> trimmed = acc.chatting$getTrimmedMessages();
+        if (lineIndex < 0 || lineIndex >= trimmed.size()) return;
+        // swaps the message for its translation in the same line, and back on the next click
+        ChatTranslatorHooks.toggleInPlace(((ChatLineHook) (Object) trimmed.get(lineIndex)).chatting$getParent(), acc);
+        *///?} else {
         ChatTranslatorHooks.translateMessage(chatting$messageForLine(acc, lineIndex));
+        //?}
+    }
+
+    //? if = 1.8.9 {
+    /*@Unique
+    private List<String> chatting$translateTooltip(ChatComponentAccessor acc, int lineIndex) {
+        List<ChatMessage> trimmed = acc.chatting$getTrimmedMessages();
+        if (lineIndex >= 0 && lineIndex < trimmed.size()
+                && ChatTranslatorHooks.isTranslated(((ChatLineHook) (Object) trimmed.get(lineIndex)).chatting$getParent())) {
+            return CHATTING$SHOW_ORIGINAL_TOOLTIP;
+        }
+        return CHATTING$TRANSLATE_TOOLTIP;
+    }
+    *///?}
+
+    // Translate Input button: puts the translation of the typed message into the chat box; a second click restores it
+    @Unique
+    private void chatting$translateInput() {
+        String current = input.getValue() == null ? "" : input.getValue();
+        if (chatting$translatedText != null && chatting$translatedText.equals(current)) {
+            input.setValue(chatting$typedText);
+            chatting$translatedText = null;
+            return;
+        }
+        String text = current.trim();
+        if (text.isEmpty()) {
+            ChatTranslatorHooks.notice("Type a message first, then click translate.");
+            return;
+        }
+        if (text.startsWith("/")) {
+            ChatTranslatorHooks.notice("Commands are not translated.");
+            return;
+        }
+        ChatTranslatorHooks.translateInput(text, CHATTING$MAX_MESSAGE, translated -> {
+            String now = input.getValue() == null ? "" : input.getValue();
+            if (!text.equals(now.trim())) return; // edited while translating
+            chatting$typedText = now;
+            chatting$translatedText = translated;
+            input.setValue(translated);
+        });
     }
 
     @Unique
@@ -490,6 +564,11 @@ public abstract class ChatScreenMixin extends Screen {
                         acc.chatting$getAllMessages().clear();
                     });
                     *///?}
+            x -= ChatButtons.BUTTON_WIDTH + 2;
+        }
+        if (cfg.getChatTranslateInput()) {
+            chatting$globalButton(graphics, Textures.TRANSLATE, x, y, mouseX, mouseY, CHATTING$TRANSLATE_INPUT_TOOLTIP,
+                    this::chatting$translateInput);
             x -= ChatButtons.BUTTON_WIDTH + 2;
         }
         if (cfg.getChatSearch()) {

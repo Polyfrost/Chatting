@@ -31,6 +31,7 @@ public final class ChatButtons {
         int count = 0;
         if (ChattingConfig.INSTANCE.getChatScreenshot()) count++;
         if (ChattingConfig.INSTANCE.getChatDeleteHistory()) count++;
+        if (ChattingConfig.INSTANCE.getChatTranslateInput()) count++;
         if (ChattingConfig.INSTANCE.getChatSearch()) count++;
         return count;
     }

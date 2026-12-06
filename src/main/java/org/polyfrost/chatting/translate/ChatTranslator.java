@@ -7,7 +7,7 @@ import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
-import java.net.URL;
+import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -26,6 +26,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Translates chat text off the render thread and hands finished results back through a queue
@@ -40,21 +42,31 @@ public final class ChatTranslator {
         public final String original;
         public final String translated;
         public final String sourceLang;
+        // true when the text was already in the target language
+        public final boolean same;
 
-        Result(String original, String translated, String sourceLang) {
+        Result(String original, String translated, String sourceLang, boolean same) {
             this.original = original;
             this.translated = translated;
             this.sourceLang = sourceLang;
+            this.same = same;
         }
+    }
+
+    /** Receives the outcome on the client thread: either a result or an error message. */
+    public interface Callback {
+        void done(Result result, String error);
     }
 
     private static final class Ready {
         final Result result;
         final String error;
+        final Callback callback;
 
-        Ready(Result result, String error) {
+        Ready(Result result, String error, Callback callback) {
             this.result = result;
             this.error = error;
+            this.callback = callback;
         }
     }
 
@@ -104,6 +116,13 @@ public final class ChatTranslator {
         return i >= 0 && i < all.length ? all[i] : TranslationLanguage.ENGLISH;
     }
 
+    /** The language typed messages are translated into (the "My Message Language" setting). */
+    public static TranslationLanguage outgoingLanguage() {
+        TranslationLanguage[] all = TranslationLanguage.values();
+        int i = ChattingConfig.INSTANCE.getOutgoingLanguage();
+        return i >= 0 && i < all.length ? all[i] : TranslationLanguage.ENGLISH;
+    }
+
     /** Reads "lang:xx_XX" from options.txt (Minecraft saves it whenever the language changes). */
     private static String gameLanguageCode() {
         try {
@@ -127,14 +146,29 @@ public final class ChatTranslator {
     // ---- public API -------------------------------------------------------------------
 
     /**
-     * Queue a translation. With {@code silent} (auto-translate), nothing is printed when the
-     * message is already in the target language or the request fails.
+     * Queue a translation that prints its result as a chat line. With {@code silent} (auto-translate),
+     * nothing is printed when the message is already in the target language or the request fails.
      */
     public static void translateAsync(String rawMessage, TranslationLanguage target, boolean silent) {
-        final String text = clean(rawMessage);
-        if (text.isEmpty()) return;
+        submit(rawMessage, target, silent, null);
+    }
+
+    /** Queue a translation and hand the outcome to {@code callback} on the client thread. */
+    public static void translate(String rawText, TranslationLanguage target, Callback callback) {
+        submit(rawText, target, false, callback);
+    }
+
+    private static void submit(String raw, TranslationLanguage target, boolean silent, Callback callback) {
+        final String text = clean(raw);
+        if (text.isEmpty()) {
+            if (callback != null) READY.add(new Ready(null, "There is nothing to translate.", callback));
+            return;
+        }
         if (silent && !worthTranslating(text, target)) return;
-        if (IN_FLIGHT.get() >= MAX_IN_FLIGHT) return; // don't pile up when a server spams chat
+        if (IN_FLIGHT.get() >= MAX_IN_FLIGHT) { // don't pile up when a server spams chat
+            if (callback != null) READY.add(new Ready(null, "Too many translations at once, try again in a moment.", callback));
+            return;
+        }
 
         IN_FLIGHT.incrementAndGet();
         POOL.execute(() -> {
@@ -145,16 +179,20 @@ public final class ChatTranslator {
                     res = fetch(text, target.code);
                     CACHE.put(key, res);
                 }
-                String srcBase = base(res.sourceLang);
-                boolean same = srcBase.equalsIgnoreCase(base(target.code))
+                boolean same = base(res.sourceLang).equalsIgnoreCase(base(target.code))
                         || res.translated.trim().equalsIgnoreCase(text);
-                if (same) {
-                    if (!silent) READY.add(new Ready(null, "That message is already in " + target.display + "."));
+                Result out = new Result(text, res.translated, res.sourceLang, same);
+                if (callback != null) {
+                    READY.add(new Ready(out, null, callback));
+                } else if (same) {
+                    if (!silent) READY.add(new Ready(null, "That message is already in " + target.display + ".", null));
                 } else {
-                    READY.add(new Ready(res, null));
+                    READY.add(new Ready(out, null, null));
                 }
             } catch (Throwable t) {
-                if (!silent) READY.add(new Ready(null, "Translation failed (" + t.getClass().getSimpleName() + ")."));
+                String msg = "Translation failed (" + t.getClass().getSimpleName() + ").";
+                if (callback != null) READY.add(new Ready(null, msg, callback));
+                else if (!silent) READY.add(new Ready(null, msg, null));
             } finally {
                 IN_FLIGHT.decrementAndGet();
             }
@@ -167,12 +205,16 @@ public final class ChatTranslator {
         while ((r = READY.poll()) != null) {
             emitting = true;
             try {
-                if (r.result != null) {
+                if (r.callback != null) {
+                    r.callback.done(r.result, r.error);
+                } else if (r.result != null) {
                     printer.accept("§8[§bTranslated §7from " + TranslationLanguage.nameOf(r.result.sourceLang)
                             + "§8] §f" + r.result.translated);
                 } else if (r.error != null) {
                     printer.accept("§8[§bTranslation§8] §7" + r.error);
                 }
+            } catch (Throwable ignored) {
+                // a misbehaving callback must never break the tick loop
             } finally {
                 emitting = false;
             }
@@ -180,6 +222,39 @@ public final class ChatTranslator {
     }
 
     // ---- helpers ----------------------------------------------------------------------
+
+    private static final Pattern SENDER = Pattern.compile("^.{1,48}?(?::|>|»|›)\\s+");
+
+    /**
+     * Index in a formatted chat line (with § codes) where the message itself starts, after a sender prefix such as
+     * "[MVP+] Calvin: " or "&lt;Calvin&gt; ". Returns 0 when no sender prefix is found.
+     */
+    public static int bodyStart(String formatted) {
+        StringBuilder plain = new StringBuilder();
+        int[] map = new int[formatted.length() + 1];
+        for (int i = 0; i < formatted.length(); ) {
+            char c = formatted.charAt(i);
+            if (c == '§' && i + 1 < formatted.length()) {
+                i += 2;
+                continue;
+            }
+            map[plain.length()] = i;
+            plain.append(c);
+            i++;
+        }
+        map[plain.length()] = formatted.length();
+        Matcher m = SENDER.matcher(plain);
+        if (m.find() && m.end() < plain.length()) return map[m.end()];
+        return 0;
+    }
+
+    /** Cuts text to at most {@code max} characters, preferably at a word boundary. */
+    public static String fit(String text, int max) {
+        if (text.length() <= max) return text;
+        int cut = text.lastIndexOf(' ', max);
+        if (cut < max / 2) cut = max;
+        return text.substring(0, cut).trim();
+    }
 
     private static String base(String code) {
         if (code == null) return "";
@@ -220,7 +295,7 @@ public final class ChatTranslator {
     static Result fetch(String text, String targetCode) throws Exception {
         String url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl="
                 + URLEncoder.encode(targetCode, "UTF-8") + "&dt=t&q=" + URLEncoder.encode(text, "UTF-8");
-        HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+        HttpURLConnection conn = (HttpURLConnection) URI.create(url).toURL().openConnection();
         conn.setConnectTimeout(5000);
         conn.setReadTimeout(8000);
         conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Chatting-Translate)");
@@ -253,7 +328,7 @@ public final class ChatTranslator {
             }
         }
         String src = top.size() > 2 && top.get(2) instanceof String ? (String) top.get(2) : "auto";
-        return new Result(original, out.toString(), src);
+        return new Result(original, out.toString(), src, false);
     }
 
     /** Tiny JSON reader (arrays, strings, numbers, literals); enough for the response above. */

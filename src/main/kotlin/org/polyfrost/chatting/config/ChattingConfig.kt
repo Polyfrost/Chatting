@@ -285,35 +285,54 @@ object ChattingConfig : Config(
 
     @Switch(
         title = "Auto Translate Chat", category = "Translation",
-        description = "Translate every incoming chat message into your target language. The translation is shown as an extra line under the original. Messages already in your language are skipped."
+        description = "Automatically translates incoming messages, displaying the translation below the original. Messages already in your target language are skipped."
     )
     var autoTranslate = false
         get() = modEnabled && field
 
     @Switch(
-        title = "Translate Button", category = "Translation",
-        description = "Show a translate button next to the copy button on each chat message (open chat and hover a message)."
+        title = "Manual Translation", category = "Translation",
+        description = "Translate individual messages using the button next to the copy button when hovering over a chat message. On 1.8.9 the message is translated in place; click the button again to bring back the original."
     )
     var chatTranslate = true
         get() = modEnabled && field
 
     @Switch(
         title = "Match Game Language", category = "Translation",
-        description = "Translate into your Minecraft language (Options > Language). Turn this off to pick a language below."
+        description = "Automatically uses your Minecraft's selected language as the translation target."
     )
     var translateMatchGame = true
 
     @Dropdown(
-        title = "Target Language", category = "Translation",
+        title = "Custom Target Language", category = "Translation",
         options = [
             "English", "Chinese (Simplified)", "Chinese (Traditional)", "Spanish", "Hindi", "Arabic",
             "Portuguese", "Bengali", "Russian", "Japanese", "German", "French", "Korean", "Turkish",
             "Italian", "Vietnamese", "Polish", "Ukrainian", "Dutch", "Indonesian", "Thai", "Persian",
             "Urdu", "Nepali", "Swedish", "Greek", "Czech", "Romanian", "Hebrew"
         ],
-        description = "The language messages are translated into. Only used when Match Game Language is off."
+        description = "Choose from a wide range of supported languages independently of your game's language. Only used when Match Game Language is off."
     )
     var translateTarget = 0
+
+    @Switch(
+        title = "Translate Input Button", category = "Translation",
+        description = "Shows a button in the chat screen that translates the message you typed into the language below, so you can send it in chat. Click it again to get your original text back."
+    )
+    var chatTranslateInput = true
+        get() = modEnabled && field
+
+    @Dropdown(
+        title = "My Message Language", category = "Translation",
+        options = [
+            "English", "Chinese (Simplified)", "Chinese (Traditional)", "Spanish", "Hindi", "Arabic",
+            "Portuguese", "Bengali", "Russian", "Japanese", "German", "French", "Korean", "Turkish",
+            "Italian", "Vietnamese", "Polish", "Ukrainian", "Dutch", "Indonesian", "Thai", "Persian",
+            "Urdu", "Nepali", "Swedish", "Greek", "Czech", "Romanian", "Hebrew"
+        ],
+        description = "The language the Translate Input button translates your typed messages into."
+    )
+    var outgoingLanguage = 0
 
     @Switch(
         title = "Show Chat Heads", category = "Chat Heads",
