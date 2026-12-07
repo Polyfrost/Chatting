@@ -22,6 +22,7 @@ object LegacyText {
 
     fun toFormatted(component: Component): String {
         val sb = StringBuilder()
+        //~ if >=26.4-alpha 'component.visit(' -> 'component.visitUnbounded('
         component.visit(FormattedText.StyledContentConsumer<Unit> { style, text ->
             sb.append(codes(style)).append(text).append(ChatFormatting.RESET)
             Optional.empty()
