@@ -61,8 +61,10 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.platform.Window;
 import net.minecraft.client.gui.GuiElement;
 import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.render.TextRenderUtils;
 import net.minecraft.client.render.platform.GlStateManager;
 import org.lwjgl.input.Mouse;
+import org.polyfrost.chatting.chat.PoppinsChat;
 import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.ModifyArgs;
 import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
@@ -503,6 +505,9 @@ public class ChatComponentMixin implements ChatComponentHook {
     /*@Unique
     private boolean chatting$posed;
 
+    @Unique
+    private boolean chatting$poppins;
+
     @Inject(method = "render", at = @At("HEAD"), cancellable = true)
     private void chatting$beginChatWindow(int ticks, CallbackInfo ci) {
         if (ChatWindowHud.shouldHideForVisibility(((ChatComponent) (Object) this).isChatFocused())) {
@@ -512,23 +517,36 @@ public class ChatComponentMixin implements ChatComponentHook {
         }
         chatting$installPreview();
         ChatScrolling.INSTANCE.step(chatScrollbarPos);
+        Window window = minecraft.getWindow();
+        chatting$poppins = PoppinsChat.getEnabled();
+        if (chatting$poppins) PoppinsChat.beginFrame(window.getGuiScale(), window.getGuiScaledHeight());
         GlStateManager.pushMatrix();
         // vanilla draws chat 28px above the bottom edge, lift it to modern's 40
-        if (ChattingConfig.INSTANCE.getModEnabled()) GlStateManager.translatef(0.0F, -12.0F, 0.0F);
+        if (ChattingConfig.INSTANCE.getModEnabled()) chatting$translate(0.0F, -12.0F);
         chatting$posed = ChatWindowHud.isActive();
         if (!chatting$posed) return;
         // the gui has translated chat down by scaledHeight - 48, plus our lift above
-        float guiY = minecraft.getWindow().getGuiScaledHeight() - 60;
+        float guiY = window.getGuiScaledHeight() - 60;
         float scale = ChatWindowHud.chatScale();
-        GlStateManager.translatef(0.0F, -guiY, 0.0F);
-        GlStateManager.translatef(ChatWindowHud.chatTranslateX(), ChatWindowHud.chatTranslateY(), 0.0F);
-        if (scale != 1f) GlStateManager.scalef(scale, scale, 1.0F);
-        GlStateManager.translatef(-ChatWindowHud.anchorLeft(), -ChatWindowHud.anchorTop(), 0.0F);
-        GlStateManager.translatef(0.0F, guiY, 0.0F);
+        chatting$translate(0.0F, -guiY);
+        chatting$translate(ChatWindowHud.chatTranslateX(), ChatWindowHud.chatTranslateY());
+        if (scale != 1f) {
+            GlStateManager.scalef(scale, scale, 1.0F);
+            if (chatting$poppins) PoppinsChat.scale(scale);
+        }
+        chatting$translate(-ChatWindowHud.anchorLeft(), -ChatWindowHud.anchorTop());
+        chatting$translate(0.0F, guiY);
+    }
+
+    @Unique
+    private void chatting$translate(float x, float y) {
+        GlStateManager.translatef(x, y, 0.0F);
+        if (chatting$poppins) PoppinsChat.translate(x, y);
     }
 
     @Inject(method = "render", at = @At("RETURN"))
     private void chatting$endChatWindow(int ticks, CallbackInfo ci) {
+        if (chatting$poppins) PoppinsChat.flush();
         chatting$restorePreview();
         chatting$posed = false;
         GlStateManager.popMatrix();
@@ -536,7 +554,10 @@ public class ChatComponentMixin implements ChatComponentHook {
 
     @Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/platform/GlStateManager;pushMatrix()V", ordinal = 0, shift = At.Shift.AFTER))
     private void chatting$translateNewMessage(int ticks, CallbackInfo ci) {
-        GlStateManager.translatef(0f, SmoothChat.INSTANCE.translateY(hasNewMessagesSinceScroll), 0f);
+        chatting$translate(0f, SmoothChat.INSTANCE.translateY(hasNewMessagesSinceScroll));
+        if (!chatting$poppins) return;
+        PoppinsChat.translate(2.0F, 20.0F);
+        PoppinsChat.scale(((ChatComponent) (Object) this).getScale());
     }
 
     @ModifyVariable(method = "getMessageAt", at = @At("HEAD"), argsOnly = true, ordinal = 0)
@@ -559,6 +580,19 @@ public class ChatComponentMixin implements ChatComponentHook {
     @ModifyExpressionValue(method = "getMessageAt", at = @At(value = "CONSTANT", args = "intValue=27"))
     private int chatting$alignComponentHitTest(int original) {
         return ChattingConfig.INSTANCE.getModEnabled() ? 40 : original;
+    }
+
+    @WrapOperation(method = "addMessage(Lnet/minecraft/network/chat/Component;IIZ)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/TextRenderUtils;wrapText(Lnet/minecraft/network/chat/Component;ILnet/minecraft/client/gui/Font;ZZ)Ljava/util/List;"))
+    private List<Component> chatting$wrapInChatFont(Component text, int width, Font font, boolean trimSpace, boolean forceColor, Operation<List<Component>> original) {
+        if (PoppinsChat.getEnabled()) return PoppinsChat.wrapText(text, width, font, trimSpace, forceColor);
+        return original.call(text, width, font, trimSpace, forceColor);
+    }
+
+    @Inject(method = "getMessageAt", at = @At(value = "INVOKE", target = "Lnet/minecraft/network/chat/Component;iterator()Ljava/util/Iterator;"), cancellable = true)
+    private void chatting$poppinsHitTest(int x, int y, CallbackInfoReturnable<Component> cir, @Local ChatMessage line, @Local(index = 6) int lineX) {
+        if (!PoppinsChat.getEnabled()) return;
+        float start = ChattingConfig.INSTANCE.getShowChatHeads() && ChatHeads.INSTANCE.shouldOffset(((ChatLineHook) line).chatting$getPlayerInfo()) ? 10f : 0f;
+        cir.setReturnValue(PoppinsChat.componentAt(line.getText(), start, lineX));
     }
     *///?}
 
@@ -736,6 +770,7 @@ public class ChatComponentMixin implements ChatComponentHook {
     private int chatting$renderLine(Font font, String text, float x, float y, int color, Operation<Integer> original, @Local ChatMessage line) {
         color = SmoothChat.INSTANCE.fadeColor(line, color);
         float dx = chatting$drawHead(line, x, y, color >>> 24);
+        if (chatting$poppins) return PoppinsChat.queue(text, dx, y, color, ChattingConfig.INSTANCE.getTextRenderType() != 0);
         Chatting.noShadowPass = ChattingConfig.INSTANCE.getTextRenderType() == 0;
         try {
             return original.call(font, text, dx, y, color);

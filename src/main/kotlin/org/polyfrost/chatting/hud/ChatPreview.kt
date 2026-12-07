@@ -6,6 +6,7 @@ import net.minecraft.client.gui.components.ComponentRenderUtils
 import net.minecraft.network.chat.Component
 import net.minecraft.util.Mth
 import org.polyfrost.chatting.chat.ChatDimensions
+import org.polyfrost.chatting.chat.PoppinsChat
 import org.polyfrost.chatting.config.ChattingConfig
 //? if >=26 {
 import net.minecraft.client.multiplayer.chat.GuiMessage
@@ -14,10 +15,8 @@ import net.minecraft.client.multiplayer.chat.GuiMessageSource
 /*//~ if =1.8.9 'net.minecraft.client.GuiMessage' -> 'net.minecraft.client.gui.ChatMessage'
 import net.minecraft.client.GuiMessage
 *///?}
-//? if = 1.8.9 {
-/*import net.minecraft.client.render.TextRenderUtils
-import net.minecraft.text.LiteralText
-*///?}
+//? if = 1.8.9
+//import net.minecraft.text.LiteralText
 
 object ChatPreview {
 
@@ -32,6 +31,8 @@ object ChatPreview {
     //~ if =1.8.9 'GuiMessage.Line' -> 'ChatMessage'
     private var cached: List<GuiMessage.Line>? = null
     private var cachedWidth = -1
+    private var cachedPoppins = false
+    private var cachedRevision = -1
 
     /** ordered newest first like the vanilla trimmed messages */
     @JvmStatic
@@ -42,10 +43,14 @@ object ChatPreview {
         var maxWidth = Mth.floor(ChatDimensions.width() / scale)
         if (ChattingConfig.showChatHeads && ChattingConfig.offsetNonPlayerMessages) maxWidth -= 10
         var result = cached
-        if (result == null || cachedWidth != maxWidth) {
+        val poppins = PoppinsChat.enabled
+        val revision = if (poppins) PoppinsChat.revision else -1
+        if (result == null || cachedWidth != maxWidth || cachedPoppins != poppins || cachedRevision != revision) {
             result = build(mc, maxWidth)
             cached = result
             cachedWidth = maxWidth
+            cachedPoppins = poppins
+            cachedRevision = revision
         }
         return result
     }
@@ -57,7 +62,7 @@ object ChatPreview {
         for (text in MESSAGES) {
             //~ if =1.8.9 'Component.literal(text)' -> 'LiteralText(text) as Component'
             val content = Component.literal(text)
-            //~ if =1.8.9 'ComponentRenderUtils.wrapComponents(content, maxWidth, mc.font)' -> 'TextRenderUtils.wrapText(content, maxWidth, mc.font, false, false)'
+            //~ if =1.8.9 'ComponentRenderUtils.wrapComponents(content, maxWidth, mc.font)' -> 'PoppinsChat.wrapText(content, maxWidth, mc.font, false, false)'
             val wrapped = ComponentRenderUtils.wrapComponents(content, maxWidth, mc.font)
             //? if >=26 {
             val message = GuiMessage(0, content, null, GuiMessageSource.SYSTEM_CLIENT, null)

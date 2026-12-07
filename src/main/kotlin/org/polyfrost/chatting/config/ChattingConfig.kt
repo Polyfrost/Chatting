@@ -34,6 +34,15 @@ object ChattingConfig : Config(
     var textRenderType = 1
         get() = if (modEnabled) field else 1
 
+    //? if = 1.8.9 {
+    /*@Dropdown(
+        title = "Chat Font", category = "General", options = ["Minecraft", "Poppins"],
+        description = "The font chat messages are drawn in. Poppins is the font OneConfig HUDs can use."
+    )
+    var chatFont = 0
+        get() = if (modEnabled) field else 0
+    *///?}
+
     @Color(
         title = "Chat Background Color", category = "General",
         description = "The color of the chat background. Opacity stacks with Minecraft's own chat background opacity."
@@ -443,6 +452,8 @@ object ChattingConfig : Config(
         addCallback("peekMode") { Chatting.peeking = false }
         addCallback("showChatHeads") { ChatHeadsCompat.reevaluate(); ChatDimensions.refresh() }
         addCallback("offsetNonPlayerMessages") { ChatDimensions.refresh() }
+        //? if = 1.8.9
+        //addCallback("chatFont") { ChatDimensions.refresh() }
         addCallback("smoothChat") { ChatImpressiveAnimationCompat.reevaluate() }
         addCallback("chatTabs") { ChatTabs.refresh(); TextTunnelsCompat.reevaluate() }
         addCallback("hypixelOnlyChatTabs") { ChatTabs.refresh(); TextTunnelsCompat.reevaluate() }
