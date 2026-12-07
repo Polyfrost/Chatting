@@ -4,6 +4,12 @@ import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
 import org.polyfrost.chatting.chat.ChatPings
 import org.polyfrost.chatting.chat.ChatPings.Kind
+//? if > 1.8.9 {
+import net.minecraft.network.chat.Component
+//?} else {
+/*import net.minecraft.text.LiteralText
+import net.minecraft.text.TranslatableText
+*///?}
 
 class ChatPingsTest {
 
@@ -16,7 +22,6 @@ class ChatPingsTest {
         Assertions.assertEquals(Kind.OWN, classify("§b[MVP§c+§b] beber§f: hello"))
         Assertions.assertEquals(Kind.OWN, classify("§9Party §8> §b[MVP§c+§b] Beber§f: hi"))
         Assertions.assertEquals(Kind.OWN, classify("§2Guild > §a[VIP] beber §e[Staff]§f: gg"))
-        Assertions.assertEquals(Kind.OWN, classify("<beber> vanilla"))
         Assertions.assertEquals(Kind.OWN, classify("beber: plain"))
         Assertions.assertEquals(Kind.OWN, classify("§6[12✫] §b[MVP§c+§b] beber§f: gg"))
         Assertions.assertEquals(Kind.OWN, classify("§bCo-op > §a[VIP] beber§f: hi"))
@@ -28,10 +33,33 @@ class ChatPingsTest {
         Assertions.assertEquals(Kind.MENTION, classify("bob: hey beber"))
         Assertions.assertEquals(Kind.MENTION, classify("§2Guild > §7alice§f: beber gg"))
         Assertions.assertEquals(Kind.PRIVATE, classify("§dFrom §b[MVP§c+§b] bob§7: hi"))
-        Assertions.assertEquals(Kind.PRIVATE, classify("bob whispers to you: hi"))
         Assertions.assertEquals(Kind.PRIVATE, classify("From bob: hi"))
         Assertions.assertEquals(Kind.PRIVATE, classify("[bob -> me] hi"))
     }
+
+    @Test
+    fun `vanilla chat matches the sender username, not its decorations`() {
+        Assertions.assertEquals(Kind.OWN, vanilla("chat.type.text", player("beber"), "vanilla"))
+        Assertions.assertEquals(Kind.OWN, vanilla("chat.type.text", player("beber", "§a[VIP]beber★"), "team decorations"))
+        Assertions.assertEquals(Kind.OWN, vanilla("chat.type.emote", player("beber"), "waves"))
+        Assertions.assertEquals(Kind.OWN, vanilla("chat.type.team.sent", "[Red]", player("beber", "[Red] beber"), "team"))
+        Assertions.assertEquals(Kind.MENTION, vanilla("chat.type.text", player("bob", "[beber]bob"), "hello beber"))
+        Assertions.assertEquals(Kind.MENTION, vanilla("chat.type.team.text", "[Red]", player("bob", "[Admin] bob"), "hi beber"))
+        Assertions.assertEquals(Kind.NONE, vanilla("chat.type.text", player("bob", "[beber]bob"), "hello"))
+        Assertions.assertEquals(Kind.PRIVATE, vanilla("commands.message.display.incoming", player("bob", "[Admin] bob"), "hi"))
+    }
+
+    private fun vanilla(key: String, vararg args: Any) = ChatPings.classify(translatable(key, *args), "beber") { it in online }
+
+    //? if > 1.8.9 {
+    private fun translatable(key: String, vararg args: Any) = Component.translatable(key, *args)
+
+    private fun player(name: String, display: String = name) = Component.literal(display).withStyle { it.withInsertion(name) }
+    //?} else {
+    /*private fun translatable(key: String, vararg args: Any) = TranslatableText(key, *args)
+
+    private fun player(name: String, display: String = name) = LiteralText(display).also { it.style.setInsertion(name) }
+    *///?}
 
     @Test
     fun `other messages are ignored`() {
