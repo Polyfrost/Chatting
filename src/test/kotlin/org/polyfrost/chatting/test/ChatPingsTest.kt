@@ -22,6 +22,8 @@ class ChatPingsTest {
         Assertions.assertEquals(Kind.MENTION, classify("§7[MVP+] bob§f: hey beber!"))
         Assertions.assertEquals(Kind.PRIVATE, classify("§dFrom §b[MVP§c+§b] bob§7: hi"))
         Assertions.assertEquals(Kind.PRIVATE, classify("bob whispers to you: hi"))
+        Assertions.assertEquals(Kind.PRIVATE, classify("From bob: hi"))
+        Assertions.assertEquals(Kind.PRIVATE, classify("[bob -> me] hi"))
     }
 
     @Test
@@ -30,5 +32,9 @@ class ChatPingsTest {
         Assertions.assertEquals(Kind.NONE, classify("§7[MVP+] beberr§f: hi"))
         Assertions.assertEquals(Kind.NONE, classify("§b[MVP+] beber joined the lobby!"))
         Assertions.assertEquals(Kind.NONE, classify("§dTo §7bob§7: hi"))
+        Assertions.assertEquals(Kind.NONE, classify("§7§o[beber: Set the time to 1000]"))
+        Assertions.assertEquals(Kind.NONE, classify("Welcome beber! Rules: be nice"))
+        Assertions.assertEquals(Kind.NONE, classify("From now on: no spam"))
+        Assertions.assertEquals(Kind.NONE, classify("beber joined. Tip: say hi"))
     }
 }

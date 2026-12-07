@@ -220,7 +220,7 @@ public class ChatComponentMixin implements ChatComponentHook {
 
     @Inject(method = "addMessageToDisplayQueue", at = @At("HEAD"), cancellable = true)
     private void chatting$detectHead(GuiMessage guiMessage, CallbackInfo ci) {
-        chatting$pendingOwn = ChatPings.INSTANCE.onMessage((Component) guiMessage.content(), chatting$refreshing);
+        chatting$pendingOwn = ChatPings.INSTANCE.onMessage((Component) guiMessage.content(), chatting$refreshing, false);
         if (ChatTabs.INSTANCE.shouldFilter() && !ChatTabs.INSTANCE.shouldRender((Component) guiMessage.content())) {
             ci.cancel();
             return;
@@ -260,7 +260,7 @@ public class ChatComponentMixin implements ChatComponentHook {
     private void chatting$applyHead(Object element) {
         if (!chatting$refreshing) SmoothChat.INSTANCE.addLine(((GuiMessage.Line) element).content());
         ((ChatLineHook) element).chatting$setParent(chatting$currentMessage);
-        ChatPings.INSTANCE.tag(((GuiMessage.Line) element).content(), chatting$pendingOwn);
+        ((ChatLineHook) element).chatting$setOwn(chatting$pendingOwn);
         if (chatting$headConsumed) return;
         chatting$headConsumed = true;
         ((ChatLineHook) element).chatting$setPlayerInfo(chatting$pendingHead);
@@ -274,7 +274,7 @@ public class ChatComponentMixin implements ChatComponentHook {
     // 1.8.9 adds history and display lines together, so keep filtered messages in history
     @Inject(method = "addMessage(Lnet/minecraft/network/chat/Component;IIZ)V", at = @At("HEAD"), cancellable = true)
     private void chatting$detectHead(Component component, int chatLineId, int updateCounter, boolean displayOnly, CallbackInfo ci) {
-        chatting$pendingOwn = ChatPings.INSTANCE.onMessage(component, chatting$refreshing);
+        chatting$pendingOwn = ChatPings.INSTANCE.onMessage(component, chatting$refreshing, chatLineId != 0);
         if ((ChatTabs.INSTANCE.shouldFilter() && !ChatTabs.INSTANCE.shouldRender(component))
             || (ChatSearch.INSTANCE.shouldFilter() && !ChatSearch.INSTANCE.matches(component))) {
             chatting$keepInHistory(component, chatLineId, updateCounter, displayOnly);
@@ -335,7 +335,7 @@ public class ChatComponentMixin implements ChatComponentHook {
     private void chatting$applyHead(Object element) {
         chatting$newLines++;
         if (!chatting$refreshing) SmoothChat.INSTANCE.addLine((ChatMessage) element);
-        ChatPings.INSTANCE.tag(element, chatting$pendingOwn);
+        ((ChatLineHook) element).chatting$setOwn(chatting$pendingOwn);
         if (chatting$headConsumed) return;
         chatting$headConsumed = true;
         ((ChatLineHook) element).chatting$setPlayerInfo(chatting$pendingHead);
@@ -597,7 +597,7 @@ public class ChatComponentMixin implements ChatComponentHook {
         if (focused && chatting$highlighted(line)) {
             color = ChattingConfig.INSTANCE.getHoveredChatBackgroundColor().getArgb();
         } else {
-            color = ChatBackground.tint(color, line.content());
+            color = ChatBackground.tint(color, line);
         }
         int chatBottom = RoundedChat.chatBottom(graphics.guiHeight());
         // render loop iterates bottom to top so the top line comes from the precomputed visible line count

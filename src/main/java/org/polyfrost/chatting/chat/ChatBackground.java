@@ -5,6 +5,7 @@ import net.minecraft.client.gui.components.ChatComponent;
 import org.jetbrains.annotations.Nullable;
 import org.polyfrost.chatting.Chatting;
 import org.polyfrost.chatting.config.ChattingConfig;
+import org.polyfrost.chatting.hook.ChatLineHook;
 import org.polyfrost.chatting.hud.ChatWindowHud;
 import org.polyfrost.chatting.mixin.ChatComponentAccessor;
 
@@ -38,16 +39,16 @@ public final class ChatBackground {
     }
 
     public static int tint(int color, @Nullable Object line) {
-        if (line != null && ChatPings.INSTANCE.isOwn(line)) return scale(color, ChattingConfig.INSTANCE.getOwnMessageColor().getArgb());
+        if (line != null && ChattingConfig.INSTANCE.getHighlightOwnMessages() && ((ChatLineHook) line).chatting$isOwn()) return scale(color, ChattingConfig.INSTANCE.getOwnMessageColor().getArgb());
         return tint(color);
     }
 
     public static int tintLine(int color, int index) {
+        if (!ChattingConfig.INSTANCE.getHighlightOwnMessages()) return tint(color);
         //~ if =1.8.9 'GuiMessage.Line' -> 'ChatMessage'
         List<GuiMessage.Line> lines = ((ChatComponentAccessor) chat()).chatting$getTrimmedMessages();
         if (index < 0 || index >= lines.size()) return tint(color);
-        //~ if =1.8.9 'lines.get(index).content()' -> 'lines.get(index)'
-        return tint(color, lines.get(index).content());
+        return tint(color, lines.get(index));
     }
 
     private static int scale(int color, int configured) {

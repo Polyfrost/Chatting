@@ -473,6 +473,7 @@ object ChattingConfig : Config(
             ChatDimensions.refresh()
         }
         addCallback("peekMode") { Chatting.peeking = false }
+        addCallback("highlightOwnMessages") { ChatDimensions.refresh() }
         addCallback("showChatHeads") { ChatHeadsCompat.reevaluate(); ChatDimensions.refresh() }
         addCallback("offsetNonPlayerMessages") { ChatDimensions.refresh() }
         addCallback("smoothChat") { ChatImpressiveAnimationCompat.reevaluate() }

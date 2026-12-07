@@ -23,6 +23,9 @@ public class GuiMessageLineMixin implements ChatLineHook {
     @Unique
     private boolean chatting$headHidden;
 
+    @Unique
+    private boolean chatting$own;
+
     @Override
     @Nullable
     public PlayerInfo chatting$getPlayerInfo() {
@@ -42,6 +45,16 @@ public class GuiMessageLineMixin implements ChatLineHook {
     @Override
     public void chatting$setHeadHidden(boolean hidden) {
         this.chatting$headHidden = hidden;
+    }
+
+    @Override
+    public boolean chatting$isOwn() {
+        return chatting$own;
+    }
+
+    @Override
+    public void chatting$setOwn(boolean own) {
+        this.chatting$own = own;
     }
 
     //? if >=26 {
