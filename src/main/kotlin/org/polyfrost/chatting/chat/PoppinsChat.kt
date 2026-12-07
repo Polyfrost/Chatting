@@ -1,7 +1,8 @@
 package org.polyfrost.chatting.chat
 
 //? if = 1.8.9 {
-/*import net.minecraft.client.gui.Font
+/*import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.Font
 import net.minecraft.client.render.TextRenderUtils
 import net.minecraft.network.chat.Component
 import net.minecraft.text.LiteralText
@@ -33,8 +34,6 @@ object PoppinsChat {
         0x555555, 0x5555FF, 0x55FF55, 0x55FFFF, 0xFF5555, 0xFF55FF, 0xFFFF55, 0xFFFFFF,
     )
 
-    private val OUTLINE = floatArrayOf(-1f, -1f, 0f, -1f, 1f, -1f, -1f, 0f, 1f, 0f, -1f, 1f, 0f, 1f, 1f, 1f)
-
     private val fonts = arrayOf(
         PolyFont("poppins", SIZE),
         PolyFont("poppins-bold", SIZE),
@@ -50,24 +49,17 @@ object PoppinsChat {
 
     @JvmStatic
     val enabled: Boolean
-        get() = ChattingConfig.chatFont == 1 && GlHost.legacyGl
+        get() = ChattingConfig.chatFont == 1 && GlHost.legacyGl && !Minecraft.getInstance().font.isBidirectional
 
     @JvmStatic
     val revision: Int
         get() = FontManager.revision
 
     @JvmStatic
-    fun width(text: String): Int {
-        val cursor = Cursor()
-        scan(cursor, text)
-        return ceil(cursor.x).toInt()
-    }
-
-    @JvmStatic
     fun wrapText(text: Component, maxWidth: Int, font: Font, trimSpace: Boolean, forceColor: Boolean): List<Component> {
         if (!enabled) return TextRenderUtils.wrapText(text, maxWidth, font, trimSpace, forceColor)
         checkStepRevision()
-        wrapRevision = stepRevision
+        if (wrapRevision == -1) wrapRevision = stepRevision
         val limit = maxWidth.toFloat()
         val cursor = Cursor()
         val lines = ArrayList<Component>()
@@ -80,13 +72,13 @@ object PoppinsChat {
             val part = parts[i]
             val style = part.style
             var content = part.content
-            var breakLine = false
+            var rest: String? = null
             val newline = content.indexOf('\n')
             if (newline >= 0) {
-                parts.add(i + 1, LiteralText(content.substring(newline + 1)).setStyle(style.deepCopy()))
+                rest = content.substring(newline + 1)
                 content = content.substring(0, newline)
-                breakLine = true
             }
+            var breakLine = rest != null
             val prefix = style.asString()
             var piece = TextRenderUtils.prepareText(prefix + content, forceColor)
             var end = advance(cursor, x, prefix, piece, 0, piece.length)
@@ -105,12 +97,17 @@ object PoppinsChat {
                         head = ""
                         tail = piece
                     }
+                    if (rest != null) {
+                        tail += "\n" + rest
+                        rest = null
+                    }
                     parts.add(i + 1, LiteralText(tail).setStyle(style.deepCopy()))
                 }
                 piece = head
                 end = advance(cursor, x, prefix, piece, 0, piece.length)
                 breakLine = true
             }
+            if (rest != null) parts.add(i + 1, LiteralText(rest).setStyle(style.deepCopy()))
             if (end <= limit || x == 0f) {
                 x = end
                 line.append(LiteralText(piece).setStyle(style.deepCopy()))
@@ -219,6 +216,7 @@ object PoppinsChat {
         var italic = false
         var underline = false
         var strikethrough = false
+        var obfuscated = false
 
         val variant: Int get() = (if (bold) 1 else 0) + (if (italic) 2 else 0)
 
@@ -232,6 +230,7 @@ object PoppinsChat {
             italic = false
             underline = false
             strikethrough = false
+            obfuscated = false
         }
 
         fun apply(code: Char) {
@@ -242,6 +241,7 @@ object PoppinsChat {
                     color = COLORS[if (index < 0) 15 else index]
                     clearFormat()
                 }
+                lower == 'k' -> obfuscated = true
                 lower == 'l' -> bold = true
                 lower == 'm' -> strikethrough = true
                 lower == 'n' -> underline = true
@@ -259,6 +259,7 @@ object PoppinsChat {
         val color: Int,
         val underline: Boolean,
         val strikethrough: Boolean,
+        val obfuscated: Boolean,
     )
 
     private class Layout(val runs: Array<Run>, val width: Float)
@@ -288,7 +289,7 @@ object PoppinsChat {
                 val style = cursor.style
                 val x = cursor.x
                 scan(cursor, text, i, end)
-                runs += Run(text.substring(i, end), x, cursor.x - x, style.variant, style.color, style.underline, style.strikethrough)
+                runs += Run(text.substring(i, end), x, cursor.x - x, style.variant, style.color, style.underline, style.strikethrough, style.obfuscated)
             }
             if (end >= text.length) break
             cursor.style.apply(text[end + 1])
@@ -298,18 +299,12 @@ object PoppinsChat {
         return Layout(runs.toTypedArray(), cursor.x)
     }
 
-    private fun drawLine(renderer: PolyRenderer, text: String, x: Float, y: Float, color: Int, shadow: Boolean, outline: Boolean) {
-        var argb = color
-        if (argb and 0xFC000000.toInt() == 0) argb = argb or 0xFF000000.toInt()
-        val alpha = argb and 0xFF000000.toInt()
-        val base = argb and 0xFFFFFF
+    private fun drawLine(renderer: PolyRenderer, text: String, x: Float, y: Float, color: Int, shadow: Boolean) {
+        val alpha = color and 0xFF000000.toInt()
+        if (alpha == 0) return
+        val base = color and 0xFFFFFF
         val baseline = y + BASELINE
         val runs = layout(text).runs
-        if (outline) {
-            for (o in OUTLINE.indices step 2) {
-                for (run in runs) drawRun(renderer, run, x + OUTLINE[o], baseline + OUTLINE[o + 1], alpha)
-            }
-        }
         if (shadow) {
             for (run in runs) {
                 val rgb = if (run.color < 0) base else run.color
@@ -324,7 +319,7 @@ object PoppinsChat {
     private fun drawRun(renderer: PolyRenderer, run: Run, x: Float, baseline: Float, argb: Int) {
         val font = fonts[run.variant]
         val left = x + run.x
-        renderer.text(run.text, left, baseline, argb, font)
+        if (!run.obfuscated) renderer.text(run.text, left, baseline, argb, font)
         if (!run.underline && !run.strikethrough) return
         val metrics = font.metrics
         if (run.underline) {
@@ -433,7 +428,7 @@ object PoppinsChat {
             renderer.translate(frame.originX, frame.originY)
             renderer.scale(frame.unit, frame.unit)
             for (i in 0 until frame.count) {
-                drawLine(renderer, frame.texts[i]!!, frame.xs[i], frame.ys[i], frame.colors[i], frame.shadows[i], false)
+                drawLine(renderer, frame.texts[i]!!, frame.xs[i], frame.ys[i], frame.colors[i], frame.shadows[i])
             }
             renderer.restore()
         }
@@ -443,32 +438,6 @@ object PoppinsChat {
             renderer.draw(GlHost.boundDrawFbo(), McWindow.viewportWidth(), McWindow.viewportHeight(), false, false, true)
         } finally {
             glState.restore()
-        }
-    }
-
-    @JvmStatic
-    fun screenshotRenderer(scale: Float): GlRenderer {
-        val renderer = GlRenderer()
-        renderer.save()
-        renderer.scale(scale, scale)
-        return renderer
-    }
-
-    @JvmStatic
-    fun screenshotLine(renderer: GlRenderer, text: String, x: Int, y: Int, shadow: Boolean, outline: Boolean) {
-        drawLine(renderer, text, x.toFloat(), y.toFloat(), -1, shadow, outline)
-    }
-
-    @JvmStatic
-    fun screenshotSubmit(renderer: GlRenderer, fbo: Int, width: Int, height: Int) {
-        renderer.restore()
-        GlHost.flushLegacyBatches()
-        val state = StoredGLState(true)
-        state.capture()
-        try {
-            renderer.draw(fbo, width, height, false, false, false)
-        } finally {
-            state.restore()
         }
     }
     *///?} else {

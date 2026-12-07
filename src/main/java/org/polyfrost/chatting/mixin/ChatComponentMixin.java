@@ -515,11 +515,11 @@ public class ChatComponentMixin implements ChatComponentHook {
             ci.cancel();
             return;
         }
-        chatting$installPreview();
-        ChatScrolling.INSTANCE.step(chatScrollbarPos);
         Window window = minecraft.getWindow();
         chatting$poppins = PoppinsChat.getEnabled();
         if (chatting$poppins) PoppinsChat.beginFrame(window.getGuiScale(), window.getGuiScaledHeight());
+        chatting$installPreview();
+        ChatScrolling.INSTANCE.step(chatScrollbarPos);
         GlStateManager.pushMatrix();
         // vanilla draws chat 28px above the bottom edge, lift it to modern's 40
         if (ChattingConfig.INSTANCE.getModEnabled()) chatting$translate(0.0F, -12.0F);

@@ -303,7 +303,6 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 import net.minecraft.client.gui.GuiGraphics;
 import org.polyfrost.chatting.config.ChattingConfig;
-import org.polyfrost.compose.minecraft.render.gl.GlRenderer;
 import org.polyfrost.oneconfig.api.notifications.v1.NotificationType;
 import org.polyfrost.oneconfig.api.notifications.v1.Notifications;
 import org.polyfrost.oneconfig.utils.v1.ClipboardHelper;
@@ -409,10 +408,8 @@ public final class ChatScreenshot {
             return;
         }
         int width = 0;
-        boolean poppins = PoppinsChat.getEnabled();
         for (ChatMessage line : lines) {
-            String text = line.getText().getFormattedString();
-            width = Math.max(width, headOffset(line) + (poppins ? PoppinsChat.width(text) : mc.font.width(text)));
+            width = Math.max(width, headOffset(line) + mc.font.width(line.getText().getFormattedString()));
         }
         if (width <= 0) {
             notifyError("Chat window is empty.");
@@ -452,33 +449,22 @@ public final class ChatScreenshot {
             }
             int m = style.border() ? 1 : 0;
             int y = m;
-            GlRenderer poppins = PoppinsChat.getEnabled() ? PoppinsChat.screenshotRenderer(scale) : null;
-            try {
-                for (ChatMessage line : lines) {
-                    PlayerInfo info = headToDraw(line);
-                    if (info != null) {
-                        ChatHeads.INSTANCE.draw(graphics, info, m, y, 255);
-                    }
-                    GlStateManager.enableBlend();
-                    int hx = headOffset(line) + m;
-                    String text = line.getText().getFormattedString();
-                    if (poppins != null) {
-                        PoppinsChat.screenshotLine(poppins, text, hx, y, style.shadow(), style.border());
-                        y += 9;
-                        continue;
-                    }
-                    if (style.border()) {
-                        String bl = blackOut(text);
-                        for (int[] o : OUTLINE) {
-                            mc.font.draw(bl, hx + o[0], y + o[1], 0xFF000000);
-                        }
-                    }
-                    mc.font.draw(text, hx, y, 0xFFFFFFFF, style.shadow());
-                    y += 9;
+            for (ChatMessage line : lines) {
+                PlayerInfo info = headToDraw(line);
+                if (info != null) {
+                    ChatHeads.INSTANCE.draw(graphics, info, m, y, 255);
                 }
-                if (poppins != null) PoppinsChat.screenshotSubmit(poppins, rt.frameBufferId, rt.viewWidth, rt.viewHeight);
-            } finally {
-                if (poppins != null) poppins.reset();
+                GlStateManager.enableBlend();
+                int hx = headOffset(line) + m;
+                String text = line.getText().getFormattedString();
+                if (style.border()) {
+                    String bl = blackOut(text);
+                    for (int[] o : OUTLINE) {
+                        mc.font.draw(bl, hx + o[0], y + o[1], 0xFF000000);
+                    }
+                }
+                mc.font.draw(text, hx, y, 0xFFFFFFFF, style.shadow());
+                y += 9;
             }
             persist(read(rt));
         } catch (Exception e) {
