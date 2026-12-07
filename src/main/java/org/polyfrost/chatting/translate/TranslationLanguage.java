@@ -49,6 +49,27 @@ public enum TranslationLanguage {
         this.mcPrefix = mcPrefix;
     }
 
+    /** Short form used in chat and menus, e.g. "RU", "ES", "ZH". */
+    public String shortName() {
+        return shortOf(code);
+    }
+
+    /** Menu label with the short form in brackets, e.g. "Spanish (ES)". */
+    public String label() {
+        return display.replace(" (", " ").replace(")", "") + " (" + shortName() + ")";
+    }
+
+    /** Short form for any language code, including ones reported by the translation service, e.g. "zh-CN" -> "ZH". */
+    public static String shortOf(String code) {
+        if (code == null || code.isEmpty()) return "??";
+        String lower = code.toLowerCase(Locale.ROOT);
+        if (lower.equals("zh-cn") || lower.equals("zh")) return "ZH";
+        if (lower.equals("zh-tw")) return "ZH-TW";
+        if (lower.equals("iw")) return "HE";
+        int dash = lower.indexOf('-');
+        return (dash < 0 ? lower : lower.substring(0, dash)).toUpperCase(Locale.ROOT);
+    }
+
     /** Resolves Minecraft's language code ("en_US", "ru_RU", "zh_CN"...) to a language; English if unknown. */
     public static TranslationLanguage fromMinecraft(String mcCode) {
         if (mcCode == null) return ENGLISH;

@@ -30,6 +30,9 @@ public final class ChatTranslatorHooks {
 
     private static Field textField;
 
+    // set when an automatic translation changed a message; the chat is re-wrapped once per tick
+    private static boolean pendingRefresh = false;
+
     // Called from the chat render hook so printed lines get the right fade timing.
     public static void noteTick(int ticks) {
         gameTick = ticks;
@@ -67,6 +70,10 @@ public final class ChatTranslatorHooks {
                 notice("That message is already in " + target.display + ".");
                 return;
             }
+            if (result.unsure) {
+                notice("That message does not look like it is in another language.");
+                return;
+            }
             if (ORIGINALS.containsKey(entry) || !isStillInChat(acc, entry)) return;
             Component translated = (Component) (Object) new LiteralText(prefix + result.translated);
             if (setText(entry, translated)) {
@@ -76,6 +83,45 @@ public final class ChatTranslatorHooks {
                 translateMessage(current);
             }
         });
+    }
+
+    // Auto Translate Chat: the new message is replaced by its translation, followed by the original language in
+    // brackets, e.g. "Someone: Hello (RU)". Nothing is shown when it is already in the target language.
+    private static void autoReplace(Component component) {
+        String formatted = component.getFormattedString();
+        int bodyAt = ChatTranslator.bodyStart(formatted);
+        String prefix = formatted.substring(0, bodyAt);
+        ChatTranslator.translateAuto(formatted.substring(bodyAt), ChatTranslator.targetLanguage(), (result, error) -> {
+            if (result == null || result.same || result.unsure) return;
+            Minecraft mc = Minecraft.getInstance();
+            if (mc == null || mc.gui == null) return;
+            ChatComponentAccessor acc = (ChatComponentAccessor) mc.gui.getChat();
+            ChatMessage entry = findEntry(acc, component);
+            if (entry == null || ORIGINALS.containsKey(entry)) return;
+            String tag = " §7(§o" + TranslationLanguage.shortOf(result.sourceLang) + "§7)";
+            Component translated = (Component) (Object) new LiteralText(prefix + result.translated + tag);
+            if (setText(entry, translated)) {
+                ORIGINALS.put(entry, component);
+                pendingRefresh = true;
+            }
+        });
+    }
+
+    // the chat entry that holds this exact message
+    private static ChatMessage findEntry(ChatComponentAccessor acc, Component component) {
+        for (ChatMessage message : acc.chatting$getAllMessages()) {
+            if (message.getText() == component) return message;
+        }
+        return null;
+    }
+
+    // re-wraps the chat once after automatic translations of this tick
+    private static void flushRefresh() {
+        if (!pendingRefresh) return;
+        pendingRefresh = false;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.gui == null) return;
+        refresh((ChatComponentAccessor) mc.gui.getChat());
     }
 
     private static boolean isStillInChat(ChatComponentAccessor acc, ChatMessage entry) {
@@ -119,6 +165,9 @@ public final class ChatTranslatorHooks {
     // Called once per client tick: prints finished translations into chat.
     public static void tick() {
         ChatTranslator.drain(ChatTranslatorHooks::print);
+        //? if = 1.8.9 {
+        /*flushRefresh();
+        *///?}
     }
 
     // Called for every new message added to chat (before Chatting's own handling).
@@ -127,7 +176,11 @@ public final class ChatTranslatorHooks {
         ChattingConfig cfg = ChattingConfig.INSTANCE;
         if (!cfg.getModEnabled() || !cfg.getAutoTranslate()) return;
         if (component == null) return;
+        //? if = 1.8.9 {
+        /*autoReplace(component);
+        *///?} else {
         ChatTranslator.translateAsync(component.getString(), ChatTranslator.targetLanguage(), true);
+        //?}
     }
 
     // Translate button on versions without in-place editing: prints the translation as a new line.

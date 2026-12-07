@@ -13,14 +13,11 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -42,14 +39,20 @@ public final class ChatTranslator {
         public final String original;
         public final String translated;
         public final String sourceLang;
+        // how sure the service is about the detected language (0..1), or -1 when it did not say
+        public final double confidence;
         // true when the text was already in the target language
         public final boolean same;
+        // true when the text may not really be in another language (for example misspelled English)
+        public final boolean unsure;
 
-        Result(String original, String translated, String sourceLang, boolean same) {
+        Result(String original, String translated, String sourceLang, double confidence, boolean same, boolean unsure) {
             this.original = original;
             this.translated = translated;
             this.sourceLang = sourceLang;
+            this.confidence = confidence;
             this.same = same;
+            this.unsure = unsure;
         }
     }
 
@@ -75,6 +78,9 @@ public final class ChatTranslator {
 
     private static final int MAX_IN_FLIGHT = 8;
     private static final int MAX_LENGTH = 1500;
+    // below these the detected language is not trusted (misspelled English is often "detected" as something else)
+    private static final double AUTO_MIN_CONFIDENCE = 0.7;
+    private static final double MANUAL_MIN_CONFIDENCE = 0.5;
 
     private static final ExecutorService POOL = Executors.newFixedThreadPool(2, r -> {
         Thread t = new Thread(r, "Chatting-Translator");
@@ -91,13 +97,6 @@ public final class ChatTranslator {
                     return size() > 300;
                 }
             });
-
-    private static final Set<String> ENGLISH_WORDS = new HashSet<>(Arrays.asList(
-            "the", "is", "and", "you", "to", "it", "of", "in", "that", "for", "on", "are", "with", "this",
-            "my", "your", "i", "im", "its", "we", "they", "what", "who", "how", "why", "when", "where",
-            "have", "will", "not", "yes", "gg", "lol", "ez", "wp", "ty", "thx", "pls", "plz", "hello",
-            "nice", "good", "bad", "just", "can", "was", "were", "but", "so", "if", "at", "get", "got",
-            "play", "game", "join", "me", "he", "she", "do", "does", "did", "be"));
 
     private ChatTranslator() {
     }
@@ -147,26 +146,41 @@ public final class ChatTranslator {
 
     /**
      * Queue a translation that prints its result as a chat line. With {@code silent} (auto-translate),
-     * nothing is printed when the message is already in the target language or the request fails.
+     * nothing is printed when the message is already in the target language, may not be foreign, or the request fails.
      */
     public static void translateAsync(String rawMessage, TranslationLanguage target, boolean silent) {
         submit(rawMessage, target, silent, null);
     }
 
-    /** Queue a translation and hand the outcome to {@code callback} on the client thread. */
+    /** Queue a translation the player asked for and hand the outcome to {@code callback} on the client thread. */
     public static void translate(String rawText, TranslationLanguage target, Callback callback) {
         submit(rawText, target, false, callback);
     }
 
-    private static void submit(String raw, TranslationLanguage target, boolean silent, Callback callback) {
+    /**
+     * Automatic translation of incoming chat. The callback is only called when there is a translation worth showing:
+     * messages that are already in the target language, may not be foreign, or fail to translate are ignored.
+     */
+    public static void translateAuto(String rawText, TranslationLanguage target, Callback callback) {
+        submit(rawText, target, true, callback);
+    }
+
+    private static void submit(String raw, TranslationLanguage target, boolean auto, Callback callback) {
         final String text = clean(raw);
         if (text.isEmpty()) {
-            if (callback != null) READY.add(new Ready(null, "There is nothing to translate.", callback));
+            if (callback != null && !auto) READY.add(new Ready(null, "There is nothing to translate.", callback));
             return;
         }
-        if (silent && !worthTranslating(text, target)) return;
+        if (auto && !worthTranslating(text, target)) return;
+        if (!auto && LanguageGuess.guess(text, target) == LanguageGuess.Verdict.TARGET) {
+            // clearly in the target language already, no request needed
+            Result same = new Result(text, text, target.code, 1.0, true, false);
+            if (callback != null) READY.add(new Ready(same, null, callback));
+            else READY.add(new Ready(null, "That message is already in " + target.display + ".", null));
+            return;
+        }
         if (IN_FLIGHT.get() >= MAX_IN_FLIGHT) { // don't pile up when a server spams chat
-            if (callback != null) READY.add(new Ready(null, "Too many translations at once, try again in a moment.", callback));
+            if (callback != null && !auto) READY.add(new Ready(null, "Too many translations at once, try again in a moment.", callback));
             return;
         }
 
@@ -181,18 +195,22 @@ public final class ChatTranslator {
                 }
                 boolean same = base(res.sourceLang).equalsIgnoreCase(base(target.code))
                         || res.translated.trim().equalsIgnoreCase(text);
-                Result out = new Result(text, res.translated, res.sourceLang, same);
+                double minConfidence = auto ? AUTO_MIN_CONFIDENCE : MANUAL_MIN_CONFIDENCE;
+                boolean unsure = !same && res.confidence >= 0 && res.confidence < minConfidence;
+                Result out = new Result(text, res.translated, res.sourceLang, res.confidence, same, unsure);
+                if (auto && (same || unsure)) return;
                 if (callback != null) {
                     READY.add(new Ready(out, null, callback));
                 } else if (same) {
-                    if (!silent) READY.add(new Ready(null, "That message is already in " + target.display + ".", null));
+                    READY.add(new Ready(null, "That message is already in " + target.display + ".", null));
+                } else if (unsure) {
+                    READY.add(new Ready(null, "That message does not look like it is in another language.", null));
                 } else {
                     READY.add(new Ready(out, null, null));
                 }
             } catch (Throwable t) {
                 String msg = "Translation failed (" + t.getClass().getSimpleName() + ").";
-                if (callback != null) READY.add(new Ready(null, msg, callback));
-                else if (!silent) READY.add(new Ready(null, msg, null));
+                if (!auto) READY.add(new Ready(null, msg, callback));
             } finally {
                 IN_FLIGHT.decrementAndGet();
             }
@@ -269,27 +287,19 @@ public final class ChatTranslator {
         return out.length() > MAX_LENGTH ? out.substring(0, MAX_LENGTH) : out;
     }
 
-    /** Auto-translate filter: skip our own output, non-prose, and (for English targets) obvious English. */
+    /**
+     * Automatic translation filter: skips our own output and non-prose, and leaves text alone unless it clearly is in
+     * another language. For an English target, unsure Latin-script text (short, slangy or misspelled English) is skipped.
+     */
     static boolean worthTranslating(String t, TranslationLanguage target) {
         if (emitting) return false;
         if (t.startsWith("[Translated") || t.startsWith("[Translation]")) return false;
         int letters = 0;
         for (int i = 0; i < t.length(); i++) if (Character.isLetter(t.charAt(i))) letters++;
         if (letters < 2) return false;
-        return !(target == TranslationLanguage.ENGLISH && looksEnglish(t));
-    }
-
-    private static boolean looksEnglish(String t) {
-        for (int i = 0; i < t.length(); i++) if (t.charAt(i) > 127) return false;
-        String[] words = t.toLowerCase(Locale.ROOT).split("[^a-z']+");
-        int total = 0;
-        int hits = 0;
-        for (String w : words) {
-            if (w.isEmpty()) continue;
-            total++;
-            if (ENGLISH_WORDS.contains(w)) hits++;
-        }
-        return hits >= 1 && hits * 2 >= total;
+        LanguageGuess.Verdict verdict = LanguageGuess.guess(t, target);
+        if (verdict == LanguageGuess.Verdict.TARGET) return false;
+        return !(verdict == LanguageGuess.Verdict.UNSURE && target == TranslationLanguage.ENGLISH);
     }
 
     static Result fetch(String text, String targetCode) throws Exception {
@@ -328,7 +338,23 @@ public final class ChatTranslator {
             }
         }
         String src = top.size() > 2 && top.get(2) instanceof String ? (String) top.get(2) : "auto";
-        return new Result(original, out.toString(), src, false);
+        return new Result(original, out.toString(), src, confidenceOf(top), false, false);
+    }
+
+    // the detected-language confidence sits at index 6 and again inside index 8; -1 when the service left it out
+    private static double confidenceOf(List<?> top) {
+        try {
+            if (top.size() > 6 && top.get(6) instanceof String) return Double.parseDouble((String) top.get(6));
+            if (top.size() > 8 && top.get(8) instanceof List) {
+                List<?> detail = (List<?>) top.get(8);
+                if (detail.size() > 2 && detail.get(2) instanceof List && !((List<?>) detail.get(2)).isEmpty()) {
+                    return Double.parseDouble(String.valueOf(((List<?>) detail.get(2)).get(0)));
+                }
+            }
+        } catch (NumberFormatException ignored) {
+            // fall through: confidence unknown
+        }
+        return -1;
     }
 
     /** Tiny JSON reader (arrays, strings, numbers, literals); enough for the response above. */

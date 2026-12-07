@@ -285,14 +285,14 @@ object ChattingConfig : Config(
 
     @Switch(
         title = "Auto Translate Chat", category = "Translation",
-        description = "Automatically translates incoming messages, displaying the translation below the original. Messages already in your target language are skipped."
+        description = "Automatically translates incoming messages in place: the original message is replaced by its translation, followed by the original language in brackets, for example Someone: Hello (RU). Messages already in your language are left alone. (Versions other than 1.8.9 show the translation below the message.)"
     )
     var autoTranslate = false
         get() = modEnabled && field
 
     @Switch(
         title = "Manual Translation", category = "Translation",
-        description = "Translate individual messages using the button next to the copy button when hovering over a chat message. On 1.8.9 the message is translated in place; click the button again to bring back the original."
+        description = "Translate individual messages using the button next to the copy button when hovering over a chat message. On 1.8.9 the translation replaces the message; click the button again to bring back the original."
     )
     var chatTranslate = true
         get() = modEnabled && field
@@ -330,9 +330,16 @@ object ChattingConfig : Config(
             "Italian", "Vietnamese", "Polish", "Ukrainian", "Dutch", "Indonesian", "Thai", "Persian",
             "Urdu", "Nepali", "Swedish", "Greek", "Czech", "Romanian", "Hebrew"
         ],
-        description = "The language the Translate Input button translates your typed messages into."
+        description = "The language the Translate Input button translates your typed messages into. You can also change it from the language button at the bottom right of the chat screen."
     )
     var outgoingLanguage = 0
+
+    @Switch(
+        title = "Language Selector Button", category = "Translation",
+        description = "Shows a button at the bottom right of the chat screen that lets you choose the language your typed messages are translated into, without opening this menu."
+    )
+    var chatLanguageSelect = true
+        get() = modEnabled && field
 
     @Switch(
         title = "Show Chat Heads", category = "Chat Heads",

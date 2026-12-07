@@ -40,8 +40,14 @@ public final class ChatButtons {
         return perLineButtonCount() > 0;
     }
 
+    // the buttons on the left (translate my message, screenshot, clear, search)
     public static boolean hasGlobalButtons() {
         return globalButtonCount() > 0;
+    }
+
+    // the language selector at the bottom right of the chat screen
+    public static boolean hasRightButton() {
+        return ChattingConfig.INSTANCE.getChatLanguageSelect();
     }
 
     public static int perLineButtonsWidth() {
