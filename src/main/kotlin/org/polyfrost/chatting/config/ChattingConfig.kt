@@ -92,6 +92,37 @@ object ChattingConfig : Config(
     )
     var underlinedLinks = false
 
+    @Switch(
+        title = "Highlight Own Messages", category = "Mentions",
+        description = "Highlight the background of messages you send."
+    )
+    var highlightOwnMessages = false
+        get() = modEnabled && field
+
+    @Color(
+        title = "Own Message Color", category = "Mentions",
+        description = "The background color of your own messages. Opacity stacks with Minecraft's own chat background opacity."
+    )
+    var ownMessageColor = PolyColor.rgba(40, 90, 140, 255)
+
+    @Switch(
+        title = "Own Message Sound", category = "Mentions",
+        description = "Play a ping sound when your own message appears in chat."
+    )
+    var ownMessageSound = false
+
+    @Switch(
+        title = "Mention Sound", category = "Mentions",
+        description = "Play a ping sound when someone mentions your username in chat."
+    )
+    var mentionSound = false
+
+    @Switch(
+        title = "Private Message Sound", category = "Mentions",
+        description = "Play a ping sound when you receive a private message."
+    )
+    var privateMessageSound = false
+
     @Include
     var chatWindowMoved = false
 
@@ -410,6 +441,7 @@ object ChattingConfig : Config(
 
     init {
         addDependency("rightClickCopyCtrl", "rightClickCopy")
+        addDependency("ownMessageColor", "highlightOwnMessages")
         addDependency("chatCornerRadius", "roundedChatCorners")
         addDependency("unfocusedChatBackgroundColor", "separateUnfocusedBackground")
         addDependency("fadeTime", "fade")

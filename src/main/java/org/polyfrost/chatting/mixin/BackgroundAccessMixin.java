@@ -4,6 +4,7 @@ package org.polyfrost.chatting.mixin;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import org.polyfrost.chatting.chat.ChatBackground;
+import org.polyfrost.chatting.chat.ChatHover;
 import org.polyfrost.chatting.chat.RoundedChat;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -27,11 +28,17 @@ public class BackgroundAccessMixin {
         // line backgrounds are the only fills through this method with x1 == -4
         boolean chatting$lineFill = x1 == -4;
         boolean chatting$top = chatting$lineFill && !chatting$sawLineFill;
-        boolean chatting$bottom = chatting$lineFill && y2 == RoundedChat.chatBottom(graphics.guiHeight());
+        int chatting$chatBottom = RoundedChat.chatBottom(graphics.guiHeight());
+        boolean chatting$bottom = chatting$lineFill && y2 == chatting$chatBottom;
         if (chatting$lineFill) chatting$sawLineFill = true;
-        int chatting$c = chatting$lineFill ? ChatBackground.tint(color) : color;
+        int chatting$c = chatting$lineFill ? ChatBackground.tintLine(color, chatting$lineIndex(y2, chatting$chatBottom)) : color;
         RoundedChat.fill((a, b, c, d, e) -> original.call(graphics, a, b, c, d, e), RoundedChat.scaler(graphics.pose()),
             x1, y1, x2, y2, chatting$c, chatting$top, chatting$bottom);
+    }
+
+    @Unique
+    private static int chatting$lineIndex(int y2, int chatBottom) {
+        return (chatBottom - y2) / ((ChatComponentAccessor) ChatBackground.chat()).chatting$getLineHeight() + ChatHover.scrollPos();
     }
 }
 //?}
