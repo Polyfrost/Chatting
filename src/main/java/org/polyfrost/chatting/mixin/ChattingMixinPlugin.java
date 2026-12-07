@@ -19,6 +19,7 @@ public class ChattingMixinPlugin implements IMixinConfigPlugin {
         mixins.add("FocusedAccessMixin");
         mixins.add("BackgroundAccessMixin");
         mixins.add("GuiTextRenderStateMixin");
+        mixins.add("GuiMessageMixin");
         //?}
         //? if >=1.21.6 {
         mixins.add("GuiRendererMixin");

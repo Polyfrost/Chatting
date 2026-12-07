@@ -82,4 +82,12 @@ class ChatPingsTest {
         Assertions.assertEquals(Kind.NONE, classify("§6Winner: §bbeber"))
         Assertions.assertEquals(Kind.NONE, classify("alice: hey beber"))
     }
+
+    @Test
+    fun `restyling keeps bold through color codes`() {
+        Assertions.assertEquals("§b§l[MVP§c§l+§b§l] Beber§f§l: hi", ChatPings.restyleCodes("§b[MVP§c+§b] Beber§f: hi", false, true))
+        Assertions.assertEquals("§r§l[MVP§r§l+] hi", ChatPings.restyleCodes("§B[MVP§c+] hi", true, true))
+        Assertions.assertEquals("§r[MVP§r+§o] hi", ChatPings.restyleCodes("§b[MVP§R+§o] hi", true, false))
+        Assertions.assertEquals("§b hi", ChatPings.restyleCodes("§b hi", false, false))
+    }
 }
