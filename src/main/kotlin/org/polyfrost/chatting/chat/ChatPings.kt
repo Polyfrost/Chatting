@@ -10,6 +10,7 @@ import net.minecraft.network.chat.contents.TranslatableContents
 import net.minecraft.network.chat.FormattedText
 import net.minecraft.network.chat.Style
 import net.minecraft.sounds.SoundEvents
+import net.minecraft.util.StringDecomposer
 import java.util.Optional
 //?} else {
 /*import net.minecraft.client.sound.instance.SimpleSoundInstance
@@ -123,13 +124,28 @@ object ChatPings {
         if (!color && !bold) return component
         val rgb = ChattingConfig.ownMessageTextColor.argb and 0xFFFFFF
         val out = Component.empty()
-        component.visit(FormattedText.StyledContentConsumer<Unit> { style, text ->
-            var restyled = style
+        val run = StringBuilder()
+        var runStyle = Style.EMPTY
+        fun flush() {
+            if (run.isEmpty()) return
+            var restyled = runStyle
             if (color) restyled = restyled.withColor(rgb)
             if (bold) restyled = restyled.withBold(true)
-            out.append(Component.literal(restyleCodes(text, color, bold)).setStyle(restyled))
+            out.append(Component.literal(run.toString()).setStyle(restyled))
+            run.setLength(0)
+        }
+        component.visit(FormattedText.StyledContentConsumer<Unit> { style, text ->
+            StringDecomposer.iterateFormatted(text, style) { _, charStyle, codePoint ->
+                if (charStyle != runStyle) {
+                    flush()
+                    runStyle = charStyle
+                }
+                run.appendCodePoint(codePoint)
+                true
+            }
             Optional.empty()
         }, Style.EMPTY)
+        flush()
         return out
     }
 
