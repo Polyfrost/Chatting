@@ -6,6 +6,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import org.polyfrost.chatting.chat.ChatBackground;
 import org.polyfrost.chatting.chat.ChatHover;
 import org.polyfrost.chatting.chat.RoundedChat;
+import org.polyfrost.chatting.config.ChattingConfig;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -31,7 +32,9 @@ public class BackgroundAccessMixin {
         int chatting$chatBottom = RoundedChat.chatBottom(graphics.guiHeight());
         boolean chatting$bottom = chatting$lineFill && y2 == chatting$chatBottom;
         if (chatting$lineFill) chatting$sawLineFill = true;
-        int chatting$c = chatting$lineFill ? ChatBackground.tintLine(color, chatting$lineIndex(y2, chatting$chatBottom)) : color;
+        int chatting$c = !chatting$lineFill ? color
+            : ChattingConfig.INSTANCE.getHighlightOwnMessages() ? ChatBackground.tintLine(color, chatting$lineIndex(y2, chatting$chatBottom))
+            : ChatBackground.tint(color);
         RoundedChat.fill((a, b, c, d, e) -> original.call(graphics, a, b, c, d, e), RoundedChat.scaler(graphics.pose()),
             x1, y1, x2, y2, chatting$c, chatting$top, chatting$bottom);
     }
