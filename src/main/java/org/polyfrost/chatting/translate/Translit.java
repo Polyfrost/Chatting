@@ -1,8 +1,10 @@
 package org.polyfrost.chatting.translate;
 
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -26,7 +28,7 @@ public final class Translit {
     private static final Set<String> WEAK = new HashSet<>(Arrays.asList("как", "нет", "это", "есть", "там", "тут", "пока", "брат", "друг", "игра", "лох", "ку", "бля", "дела", "мне", "иди"));
 
     // ambiguous short words that are only converted once the message is known to be romanized Russian
-    private static final java.util.Map<String, String> FORCE = new java.util.HashMap<>();
+    private static final Map<String, String> FORCE = new HashMap<>();
 
     static {
         FORCE.put("ya", "я");
