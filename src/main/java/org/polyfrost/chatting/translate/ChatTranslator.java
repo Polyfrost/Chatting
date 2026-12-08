@@ -4,6 +4,7 @@ import net.fabricmc.loader.api.FabricLoader;
 import org.polyfrost.chatting.config.ChattingConfig;
 
 import java.io.BufferedReader;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
@@ -19,9 +20,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentLinkedQueue;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -76,19 +79,43 @@ public final class ChatTranslator {
     /** True while our own translation line is being added to chat, so auto-translate ignores it. */
     public static volatile boolean emitting = false;
 
-    private static final int MAX_IN_FLIGHT = 8;
-    private static final int MAX_LENGTH = 1500;
+    // chat messages are short; a long text would also make the request address too long
+    private static final int MAX_LENGTH = 500;
+    // busy chats send many messages at once: they wait in a queue instead of being dropped
+    private static final int QUEUE_SIZE = 120;
     // below these the detected language is not trusted (misspelled English is often "detected" as something else)
     private static final double AUTO_MIN_CONFIDENCE = 0.7;
     private static final double MANUAL_MIN_CONFIDENCE = 0.5;
 
-    private static final ExecutorService POOL = Executors.newFixedThreadPool(2, r -> {
+    private static final ThreadPoolExecutor POOL = new ThreadPoolExecutor(3, 3, 30L, TimeUnit.SECONDS,
+            new ArrayBlockingQueue<>(QUEUE_SIZE), r -> {
         Thread t = new Thread(r, "Chatting-Translator");
         t.setDaemon(true);
         return t;
     });
+
+    static {
+        POOL.allowCoreThreadTimeOut(true);
+    }
+
     private static final ConcurrentLinkedQueue<Ready> READY = new ConcurrentLinkedQueue<>();
-    private static final AtomicInteger IN_FLIGHT = new AtomicInteger();
+
+    // requests start at least this far apart, so a busy chat does not hammer the service and get blocked
+    private static final long MIN_REQUEST_GAP_MS = 100;
+    private static long nextRequestAt = 0;
+
+    // after this many failures in a row automatic translation rests for a while (offline, or blocked by the service)
+    private static final int PAUSE_AFTER_FAILURES = 5;
+    private static final long PAUSE_MS = 20_000;
+    private static final AtomicInteger FAILURES = new AtomicInteger();
+    private static volatile long pausedUntil = 0;
+
+    private static synchronized long reserveRequestSlot() {
+        long now = System.currentTimeMillis();
+        long start = Math.max(now, nextRequestAt);
+        nextRequestAt = start + MIN_REQUEST_GAP_MS;
+        return start - now;
+    }
 
     private static final Map<String, Result> CACHE = Collections.synchronizedMap(
             new LinkedHashMap<String, Result>(64, 0.75f, true) {
@@ -171,7 +198,7 @@ public final class ChatTranslator {
             if (callback != null && !auto) READY.add(new Ready(null, "There is nothing to translate.", callback));
             return;
         }
-        if (auto && !worthTranslating(text, target)) return;
+        if (auto && (System.currentTimeMillis() < pausedUntil || !worthTranslating(text, target))) return;
         if (!auto && LanguageGuess.guess(text, target) == LanguageGuess.Verdict.TARGET) {
             // clearly in the target language already, no request needed
             Result same = new Result(text, text, target.code, 1.0, true, false);
@@ -179,24 +206,29 @@ public final class ChatTranslator {
             else READY.add(new Ready(null, "That message is already in " + target.display + ".", null));
             return;
         }
-        if (IN_FLIGHT.get() >= MAX_IN_FLIGHT) { // don't pile up when a server spams chat
-            if (callback != null && !auto) READY.add(new Ready(null, "Too many translations at once, try again in a moment.", callback));
-            return;
-        }
+        // Russian typed with Latin letters is converted back to Cyrillic first and translated as Russian
+        final boolean romanized = target != TranslationLanguage.RUSSIAN && Translit.looksRomanizedRussian(text);
+        final String sendText = romanized ? Translit.toCyrillic(text) : text;
+        final String source = romanized ? "ru" : "auto";
+        // text in another script (Cyrillic, Chinese...) is clearly foreign, so the service's confidence only matters for Latin text
+        final boolean checkConfidence = !romanized && !LanguageGuess.hasNonLatin(text);
 
-        IN_FLIGHT.incrementAndGet();
-        POOL.execute(() -> {
+        Runnable task = () -> {
+            // messages that waited in the queue while the service started failing are skipped as well
+            if (auto && System.currentTimeMillis() < pausedUntil) return;
             try {
-                String key = target.code + "|" + text;
+                String key = source + ">" + target.code + "|" + sendText;
                 Result res = CACHE.get(key);
                 if (res == null) {
-                    res = fetch(text, target.code);
+                    res = fetchWithRetry(sendText, target.code, source);
+                    if (res.translated.isEmpty()) throw new IllegalStateException("empty answer");
                     CACHE.put(key, res);
+                    FAILURES.set(0);
                 }
                 boolean same = base(res.sourceLang).equalsIgnoreCase(base(target.code))
-                        || res.translated.trim().equalsIgnoreCase(text);
+                        || res.translated.equalsIgnoreCase(sendText) || res.translated.equalsIgnoreCase(text);
                 double minConfidence = auto ? AUTO_MIN_CONFIDENCE : MANUAL_MIN_CONFIDENCE;
-                boolean unsure = !same && res.confidence >= 0 && res.confidence < minConfidence;
+                boolean unsure = checkConfidence && !same && res.confidence >= 0 && res.confidence < minConfidence;
                 Result out = new Result(text, res.translated, res.sourceLang, res.confidence, same, unsure);
                 if (auto && (same || unsure)) return;
                 if (callback != null) {
@@ -209,12 +241,20 @@ public final class ChatTranslator {
                     READY.add(new Ready(out, null, null));
                 }
             } catch (Throwable t) {
+                if (FAILURES.incrementAndGet() >= PAUSE_AFTER_FAILURES) {
+                    FAILURES.set(0);
+                    pausedUntil = System.currentTimeMillis() + PAUSE_MS;
+                }
                 String msg = "Translation failed (" + t.getClass().getSimpleName() + ").";
                 if (!auto) READY.add(new Ready(null, msg, callback));
-            } finally {
-                IN_FLIGHT.decrementAndGet();
             }
-        });
+        };
+        try {
+            POOL.execute(task);
+        } catch (RejectedExecutionException e) {
+            // the queue is full: the newest message waits for nothing, a manual request says so
+            if (!auto) READY.add(new Ready(null, "Too many translations at once, try again in a moment.", callback));
+        }
     }
 
     /** Call once per client tick; passes finished, color-coded chat lines to the printer. */
@@ -302,8 +342,34 @@ public final class ChatTranslator {
         return !(verdict == LanguageGuess.Verdict.UNSURE && target == TranslationLanguage.ENGLISH);
     }
 
-    static Result fetch(String text, String targetCode) throws Exception {
-        String url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl="
+    // a failed request is tried again, because busy servers and short network hiccups are common
+    static Result fetchWithRetry(String text, String targetCode, String sourceCode) throws Exception {
+        Exception last = null;
+        for (int attempt = 0; attempt < 3; attempt++) {
+            try {
+                long wait = reserveRequestSlot();
+                if (wait > 0) Thread.sleep(wait);
+                return fetch(text, targetCode, sourceCode);
+            } catch (IOException | IllegalStateException e) {
+                last = e;
+                String message = String.valueOf(e.getMessage());
+                if (message.contains("HTTP 400") || message.contains("HTTP 414")) break; // retrying cannot help
+                try {
+                    Thread.sleep(300L * (attempt + 1) + (message.contains("HTTP 429") ? 900L : 0L));
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                throw interrupted;
+            }
+        }
+        throw last;
+    }
+
+    static Result fetch(String text, String targetCode, String sourceCode) throws Exception {
+        String url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=" + sourceCode + "&tl="
                 + URLEncoder.encode(targetCode, "UTF-8") + "&dt=t&q=" + URLEncoder.encode(text, "UTF-8");
         HttpURLConnection conn = (HttpURLConnection) URI.create(url).toURL().openConnection();
         conn.setConnectTimeout(5000);
@@ -338,7 +404,7 @@ public final class ChatTranslator {
             }
         }
         String src = top.size() > 2 && top.get(2) instanceof String ? (String) top.get(2) : "auto";
-        return new Result(original, out.toString(), src, confidenceOf(top), false, false);
+        return new Result(original, ChatText.sanitizeIncoming(out.toString()), src, confidenceOf(top), false, false);
     }
 
     // the detected-language confidence sits at index 6 and again inside index 8; -1 when the service left it out

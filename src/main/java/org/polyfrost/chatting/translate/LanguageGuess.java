@@ -61,6 +61,21 @@ public final class LanguageGuess {
     private LanguageGuess() {
     }
 
+    /** True for a word that is plainly English (also used to keep English words as they are when converting). */
+    public static boolean isEnglishWord(String lowerCaseWord) {
+        return WORDS.get("en").contains(lowerCaseWord);
+    }
+
+    /** True when the text has letters from a script other than Latin (Cyrillic, Chinese, Arabic...). */
+    public static boolean hasNonLatin(String text) {
+        for (int i = 0; i < text.length(); ) {
+            int cp = text.codePointAt(i);
+            i += Character.charCount(cp);
+            if (Character.isLetter(cp) && Character.UnicodeScript.of(cp) != Character.UnicodeScript.LATIN) return true;
+        }
+        return false;
+    }
+
     private static void words(String lang, String list) {
         WORDS.put(lang, new HashSet<>(Arrays.asList(list.split("\\s+"))));
     }
@@ -84,6 +99,9 @@ public final class LanguageGuess {
         boolean targetIsLatin = !NON_LATIN_TARGETS.contains(targetBase);
         if (targetIsLatin && nonLatin > 0) return Verdict.FOREIGN;               // Cyrillic, Chinese, Arabic... into a Latin language
         if (!targetIsLatin) return nonLatin == 0 && latin > 0 ? Verdict.FOREIGN : Verdict.UNSURE;
+
+        // Russian typed with Latin letters ("privet kak dela", "4to ty delaesh")
+        if (target != TranslationLanguage.RUSSIAN && Translit.looksRomanizedRussian(text)) return Verdict.FOREIGN;
 
         String[] tokens = text.toLowerCase(Locale.ROOT).split("[^\\p{L}'’]+");
         int count = 0;

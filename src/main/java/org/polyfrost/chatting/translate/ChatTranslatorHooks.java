@@ -8,12 +8,15 @@ import org.polyfrost.chatting.config.ChattingConfig;
 import java.util.function.Consumer;
 //? if = 1.8.9 {
 /*import net.minecraft.client.gui.ChatMessage;
+import net.minecraft.network.chat.Style;
 import net.minecraft.text.LiteralText;
 import org.polyfrost.chatting.mixin.ChatComponentAccessor;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 *///?}
@@ -30,8 +33,9 @@ public final class ChatTranslatorHooks {
 
     private static Field textField;
 
-    // set when an automatic translation changed a message; the chat is re-wrapped once per tick
+    // set when an automatic translation changed a message; the chat is re-wrapped at most four times a second
     private static boolean pendingRefresh = false;
+    private static long lastRefreshMs = 0;
 
     // Called from the chat render hook so printed lines get the right fade timing.
     public static void noteTick(int ticks) {
@@ -88,6 +92,8 @@ public final class ChatTranslatorHooks {
     // Auto Translate Chat: the new message is replaced by its translation, followed by the original language in
     // brackets, e.g. "Someone: Hello (RU)". Nothing is shown when it is already in the target language.
     private static void autoReplace(Component component) {
+        // party invites, "click to teleport" and similar would stop working as plain text: leave them as they are
+        if (hasActions(component, 0)) return;
         String formatted = component.getFormattedString();
         int bodyAt = ChatTranslator.bodyStart(formatted);
         String prefix = formatted.substring(0, bodyAt);
@@ -107,6 +113,48 @@ public final class ChatTranslatorHooks {
         });
     }
 
+    // True when the message, or any part of it, has a click or hover action. Found by shape instead of by name:
+    // a style holds booleans, a colour, an insertion string, a parent style and then the click and hover events.
+    private static boolean hasActions(Object component, int depth) {
+        if (component == null || depth > 8) return false;
+        try {
+            for (Method m : component.getClass().getMethods()) {
+                if (m.getParameterCount() != 0 || Modifier.isStatic(m.getModifiers())) continue;
+                if (m.getReturnType() == Style.class) {
+                    if (styleHasActions(m.invoke(component), 0)) return true;
+                } else if (m.getReturnType() == List.class) {
+                    for (Object part : (List<?>) m.invoke(component)) {
+                        if (part instanceof Component && hasActions(part, depth + 1)) return true;
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+            // cannot tell: treat as plain text
+        }
+        return false;
+    }
+
+    private static boolean styleHasActions(Object style, int depth) throws IllegalAccessException {
+        if (style == null || depth > 4) return false;
+        for (Class<?> c = style.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+            for (Field f : c.getDeclaredFields()) {
+                if (Modifier.isStatic(f.getModifiers())) continue;
+                f.setAccessible(true);
+                Object value = f.get(style);
+                if (value == null || value instanceof Boolean || value instanceof String || value instanceof Enum
+                        || value instanceof Number) {
+                    continue;
+                }
+                if (value instanceof Style) {
+                    if (styleHasActions(value, depth + 1)) return true;
+                } else {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     // the chat entry that holds this exact message
     private static ChatMessage findEntry(ChatComponentAccessor acc, Component component) {
         for (ChatMessage message : acc.chatting$getAllMessages()) {
@@ -118,6 +166,9 @@ public final class ChatTranslatorHooks {
     // re-wraps the chat once after automatic translations of this tick
     private static void flushRefresh() {
         if (!pendingRefresh) return;
+        long now = System.currentTimeMillis();
+        if (now - lastRefreshMs < 250) return;
+        lastRefreshMs = now;
         pendingRefresh = false;
         Minecraft mc = Minecraft.getInstance();
         if (mc == null || mc.gui == null) return;
@@ -202,8 +253,14 @@ public final class ChatTranslatorHooks {
                 notice("Your message is already in " + language.display + ".");
                 return;
             }
-            String fitted = ChatTranslator.fit(result.translated, maxLength);
-            if (fitted.length() < result.translated.length()) {
+            // servers' chat filters reject fancy quotes, dashes, invisible characters and the like
+            String safe = ChatText.sanitizeOutgoing(result.translated, language);
+            if (safe.isEmpty()) {
+                notice("The translation had no text that can be sent.");
+                return;
+            }
+            String fitted = ChatTranslator.fit(safe, maxLength);
+            if (fitted.length() < safe.length()) {
                 notice("The translation is longer than " + maxLength + " characters and was shortened.");
             }
             onTranslated.accept(fitted);
