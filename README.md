@@ -56,7 +56,7 @@ Chatting doesn't work together with Chat Patches. If you have the Chat Heads mod
 ## Supported versions
 
 - Minecraft 1.8.9 on Ornithe.
-- Minecraft 1.21.1, 1.21.11, 26.1–26.3, and 26.4-rc-2 on Fabric.
+- Minecraft 1.21.1, 1.21.11, 26.1–26.3, and 26.4 on Fabric.
 
 Chatting needs [OneConfig](https://modrinth.com/mod/oneconfig) and Fabric Language Kotlin.
 
