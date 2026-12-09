@@ -243,7 +243,12 @@ public abstract class ChatScreenMixin extends Screen {
     }
 
     // draw tabs before the vanilla suggestion popup so suggestions paint on top Polyfrost/Chatting#101 Polyfrost/Chatting#135
-    //? if >=26 {
+    //? if >=26.4 {
+    /*@Inject(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/CommandSuggestions;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"))
+    private void chatting$renderTabsLayer(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+        ChatTabsRenderer.INSTANCE.draw(graphics, graphics.mouseX(), graphics.mouseY());
+    }
+    *///?} elif >=26 {
     @Inject(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/CommandSuggestions;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;II)V"))
     private void chatting$renderTabsLayer(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta, CallbackInfo ci) {
         ChatTabsRenderer.INSTANCE.draw(graphics, mouseX, mouseY);
@@ -260,7 +265,12 @@ public abstract class ChatScreenMixin extends Screen {
     }
     *///?}
 
-    //? if >=26 {
+    //? if >=26.4 {
+    /*@Inject(method = "extractRenderState", at = @At("TAIL"))
+    private void chatting$renderTabs(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+    *///?} elif >=26 {
     @Inject(method = "extractRenderState", at = @At("TAIL"))
     private void chatting$renderTabs(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta, CallbackInfo ci) {
     //?} elif > 1.8.9 {
