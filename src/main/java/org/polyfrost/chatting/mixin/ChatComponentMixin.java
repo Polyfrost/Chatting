@@ -105,7 +105,7 @@ public class ChatComponentMixin implements ChatComponentHook {
         return focused || Chatting.INSTANCE.getPeeking() || ChatWindowHud.isEditing();
     }
     *///?} else {
-    //~ if >=26.4-alpha 'Font;IIIL' -> 'Font;IL'
+    //~ if >=26.4 'Font;IIIL' -> 'Font;IL'
     @ModifyVariable(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;IIILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;Z)V", at = @At("HEAD"), argsOnly = true, ordinal = 0)
     private ChatComponent.DisplayMode chatting$peek(ChatComponent.DisplayMode mode) {
         return (mode == ChatComponent.DisplayMode.BACKGROUND && (Chatting.INSTANCE.getPeeking() || ChatWindowHud.isEditing()))
@@ -165,9 +165,9 @@ public class ChatComponentMixin implements ChatComponentHook {
     *///?} elif >=26 {
     @Unique private boolean chatting$posed;
 
-    //~ if >=26.4-alpha 'Font;IIIL' -> 'Font;IL' {
+    //~ if >=26.4 'Font;IIIL' -> 'Font;IL' {
     @Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;IIILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;Z)V", at = @At("HEAD"), cancellable = true)
-    //~ if >=26.4-alpha 'ticks, int mouseX, int mouseY, ChatComponent' -> 'ticks, ChatComponent'
+    //~ if >=26.4 'ticks, int mouseX, int mouseY, ChatComponent' -> 'ticks, ChatComponent'
     private void chatting$beginChatWindow(GuiGraphicsExtractor graphics, Font font, int ticks, int mouseX, int mouseY, ChatComponent.DisplayMode mode, boolean changeCursor, CallbackInfo ci) {
         if (ChatWindowHud.shouldHideForVisibility(((ChatComponent) (Object) this).isChatFocused())) {
             chatting$posed = false;
@@ -191,7 +191,7 @@ public class ChatComponentMixin implements ChatComponentHook {
     }
 
     @Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;IIILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;Z)V", at = @At("RETURN"))
-    //~ if >=26.4-alpha 'ticks, int mouseX, int mouseY, ChatComponent' -> 'ticks, ChatComponent'
+    //~ if >=26.4 'ticks, int mouseX, int mouseY, ChatComponent' -> 'ticks, ChatComponent'
     private void chatting$endChatWindow(GuiGraphicsExtractor graphics, Font font, int ticks, int mouseX, int mouseY, ChatComponent.DisplayMode mode, boolean changeCursor, CallbackInfo ci) {
         chatting$restorePreview();
         if (!chatting$posed) return;

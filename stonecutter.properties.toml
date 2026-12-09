@@ -48,7 +48,7 @@ mod.mc_releases = ["26.3"]
 deps.modmenu = "21.0.0-beta.1"
 
 ["26.4"]
-mod.mc_compat = ">=26.4-alpha <26.5-alpha"
+mod.mc_compat = "~26.4"
 mod.mc_releases = ["26.4"]
 deps.fabric_loader = "0.20.1"
 deps.modmenu = "22.0.0-beta.2"

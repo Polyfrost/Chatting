@@ -40,7 +40,7 @@ stonecutter parameters {
         replace("com.mojang.blaze3d.systems.CommandEncoder", "com.mojang.renderpearl.api.commands.CommandEncoder")
     }
 
-    replacements.string(eval(current.version, ">=26.4-alpha")) {
+    replacements.string(eval(current.version, ">=26.4")) {
         replace("import net.minecraft.client.renderer.RenderPipelines", "import net.minecraft.client.gui.GuiPipeline")
         replace("RenderPipelines.GUI_TEXTURED", "GuiPipeline.TEXTURED")
     }
