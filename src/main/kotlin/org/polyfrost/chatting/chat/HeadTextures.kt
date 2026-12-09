@@ -5,10 +5,10 @@ package org.polyfrost.chatting.chat
 import com.mojang.blaze3d.platform.NativeImage
 import net.minecraft.client.multiplayer.PlayerInfo
 //? if >=26.4 {
-/*import net.minecraft.client.renderer.texture.ExternalTextureProvider
+import net.minecraft.client.renderer.texture.ExternalTextureProvider
 import net.minecraft.client.renderer.texture.TextureResources
-*///?} else
-import net.minecraft.client.renderer.texture.DynamicTexture
+//?} else
+//import net.minecraft.client.renderer.texture.DynamicTexture
 import org.polyfrost.chatting.config.ChattingConfig
 import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
@@ -53,9 +53,9 @@ object HeadTextures {
     private var reloaded = false
 
     //? if >=26.4 {
-    /*// ExternalTextureProvider never closes the texture it serves, so release() does
+    // ExternalTextureProvider never closes the texture it serves, so release() does
     private val uploaded = HashMap<Identifier, TextureResources>()
-    *///?}
+    //?}
 
     private val entries = object : LinkedHashMap<Identifier, Entry>(16, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Identifier, Entry>): Boolean {
@@ -90,7 +90,7 @@ object HeadTextures {
     private fun release(texture: Identifier) {
         mc.textureManager.release(texture)
         //? if >=26.4
-        //uploaded.remove(texture)?.close()
+        uploaded.remove(texture)?.close()
     }
 
     //? if >=1.21.10 {
@@ -145,25 +145,25 @@ object HeadTextures {
         val image = NativeImage(textureSize, textureSize, false)
         for (y in 0 until textureSize) for (x in 0 until textureSize) image.setArgb(x, y, pixel(x, y))
         //? if >=26.4 {
-        /*val texture = image.use { TextureResources.from2dImage(id::toString, it) }
+        val texture = image.use { TextureResources.from2dImage(id::toString, it) }
         uploaded.put(id, texture)?.close()
-        *///?} elif >=1.21.5 {
-        val texture = DynamicTexture(id::toString, image)
-        //?} else
+        //?} elif >=1.21.5 {
+        /*val texture = DynamicTexture(id::toString, image)
+        *///?} else
         //val texture = DynamicTexture(image)
         //? if <26.4 {
-        // the constructor already uploaded the pixels, so only keep a 1x1 stand-in since close() needs one
+        /*// the constructor already uploaded the pixels, so only keep a 1x1 stand-in since close() needs one
         texture.setPixels(NativeImage(1, 1, false))
-        //?}
+        *///?}
         //?} else {
         /*val texture = DynamicTexture(textureSize, textureSize)
         for (y in 0 until textureSize) for (x in 0 until textureSize) texture.pixels[y * textureSize + x] = pixel(x, y)
         texture.upload()
         *///?}
         //? if >=26.4 {
-        /*mc.textureManager.registerProvider(id, ExternalTextureProvider(texture))
-        *///?} else
-        mc.textureManager.register(id, texture)
+        mc.textureManager.registerProvider(id, ExternalTextureProvider(texture))
+        //?} else
+        //mc.textureManager.register(id, texture)
         return Head(id, size, textureSize)
     }
 

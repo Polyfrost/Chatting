@@ -23,7 +23,7 @@ stonecutter {
     create(rootProject) {
         versions("1.8.9", "1.21.1", "1.21.11", "26.1", "26.2", "26.3", "26.4")
 
-        vcsVersion = "26.3"
+        vcsVersion = "26.4"
     }
 }
 
