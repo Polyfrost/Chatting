@@ -580,7 +580,8 @@ public class ChatComponentMixin implements ChatComponentHook {
 
     @ModifyVariable(method = "getMessageAt", at = @At(value = "STORE", ordinal = 0), index = 11)
     private int chatting$skipHeadInHitTest(int textX, @Local ChatMessage line) {
-        return textX + chatting$headOffset(line);
+        int offset = chatting$headOffset(line);
+        return offset == 0 ? textX : textX + offset - 1;
     }
     *///?}
 
