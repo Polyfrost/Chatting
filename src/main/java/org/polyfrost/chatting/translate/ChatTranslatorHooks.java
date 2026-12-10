@@ -253,8 +253,12 @@ public final class ChatTranslatorHooks {
                 notice("Your message is already in " + language.display + ".");
                 return;
             }
+            // When Russian is selected, display it using standard Latin transliteration (e.g. Privet).
+            // This changes the writing system, not the language or the server's chat rules.
+            String translatedText = language == TranslationLanguage.RUSSIAN
+                    ? Translit.toLatin(result.translated) : result.translated;
             // servers' chat filters reject fancy quotes, dashes, invisible characters and the like
-            String safe = ChatText.sanitizeOutgoing(result.translated, language);
+            String safe = ChatText.sanitizeOutgoing(translatedText, language);
             if (safe.isEmpty()) {
                 notice("The translation had no text that can be sent.");
                 return;

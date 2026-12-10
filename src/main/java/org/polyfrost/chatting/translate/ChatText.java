@@ -31,8 +31,10 @@ public final class ChatText {
             out.appendCodePoint(cp);
         }
         String result = collapseSpaces(out.toString());
-        // Preserve Russian spelling, including ё/Ё. The server decides which characters it accepts;
-        // the client should not silently rewrite valid Unicode letters.
+        if (language == TranslationLanguage.RUSSIAN) {
+            // many chat filters only allow а-я, which does not include ё
+            result = result.replace('ё', 'е').replace('Ё', 'Е');
+        }
         return result;
     }
 
