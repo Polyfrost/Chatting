@@ -34,6 +34,9 @@ public final class ChatText {
         if (language == TranslationLanguage.RUSSIAN) {
             // many chat filters only allow а-я, which does not include ё
             result = result.replace('ё', 'е').replace('Ё', 'Е');
+        } else if (language == TranslationLanguage.RUSSIAN_LATIN) {
+            // this version exists for servers that only accept Latin letters: convert any Cyrillic, then keep plain ASCII
+            result = asciiOnly(Translit.toLatin(result));
         }
         return result;
     }
@@ -90,6 +93,16 @@ public final class ChatText {
             return -1;                                              // accents and vowel signs
         }
         return 0;                                                   // symbols, emoji, other punctuation
+    }
+
+    private static String asciiOnly(String s) {
+        String plain = Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll("\\p{M}+", "");
+        StringBuilder out = new StringBuilder(plain.length());
+        for (int i = 0; i < plain.length(); i++) {
+            char c = plain.charAt(i);
+            if (c >= 32 && c <= 126) out.append(c);
+        }
+        return collapseSpaces(out.toString());
     }
 
     private static String collapseSpaces(String s) {

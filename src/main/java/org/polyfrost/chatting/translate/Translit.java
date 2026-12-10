@@ -43,63 +43,6 @@ public final class Translit {
     private Translit() {
     }
 
-    /** Converts standard Russian Cyrillic text to readable Latin transliteration (e.g. "Привет" -> "Privet"). */
-    public static String toLatin(String text) {
-        if (text == null || text.isEmpty()) return text == null ? "" : text;
-        StringBuilder out = new StringBuilder(text.length() * 2);
-        for (int i = 0; i < text.length(); i++) {
-            char original = text.charAt(i);
-            boolean upper = Character.isUpperCase(original);
-            char c = Character.toLowerCase(original);
-            String latin;
-            switch (c) {
-                case 'а': latin = "a"; break;
-                case 'б': latin = "b"; break;
-                case 'в': latin = "v"; break;
-                case 'г': latin = "g"; break;
-                case 'д': latin = "d"; break;
-                case 'е': latin = "e"; break;
-                case 'ё': latin = "yo"; break;
-                case 'ж': latin = "zh"; break;
-                case 'з': latin = "z"; break;
-                case 'и': latin = "i"; break;
-                case 'й': latin = "y"; break;
-                case 'к': latin = "k"; break;
-                case 'л': latin = "l"; break;
-                case 'м': latin = "m"; break;
-                case 'н': latin = "n"; break;
-                case 'о': latin = "o"; break;
-                case 'п': latin = "p"; break;
-                case 'р': latin = "r"; break;
-                case 'с': latin = "s"; break;
-                case 'т': latin = "t"; break;
-                case 'у': latin = "u"; break;
-                case 'ф': latin = "f"; break;
-                case 'х': latin = "kh"; break;
-                case 'ц': latin = "ts"; break;
-                case 'ч': latin = "ch"; break;
-                case 'ш': latin = "sh"; break;
-                case 'щ': latin = "shch"; break;
-                case 'ъ': latin = ""; break;
-                case 'ы': latin = "y"; break;
-                case 'ь': latin = "'"; break;
-                case 'э': latin = "e"; break;
-                case 'ю': latin = "yu"; break;
-                case 'я': latin = "ya"; break;
-                default:
-                    out.append(original);
-                    continue;
-            }
-            if (upper && !latin.isEmpty()) {
-                out.append(Character.toUpperCase(latin.charAt(0)));
-                if (latin.length() > 1) out.append(latin.substring(1));
-            } else {
-                out.append(latin);
-            }
-        }
-        return out.toString();
-    }
-
     private static void normalizeSets() {
         Set<String> strong = new HashSet<>();
         for (String m : MARKERS) strong.add(norm(m));
@@ -146,6 +89,46 @@ public final class Translit {
             }
         }
         return out.toString();
+    }
+
+    /**
+     * Russian (and Ukrainian) written with Latin letters, the way people type it in chat: "Привет, как дела?" becomes
+     * "Privet, kak dela?". Soft and hard signs are left out, other letters and punctuation stay as they are.
+     */
+    public static String toLatin(String text) {
+        StringBuilder out = new StringBuilder(text.length() + 8);
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            String latin = latinFor(Character.toLowerCase(c));
+            if (latin == null) {
+                out.append(c);
+            } else if (!Character.isUpperCase(c) || latin.isEmpty()) {
+                out.append(latin);
+            } else {
+                boolean neighbourUpper = (i + 1 < text.length() && Character.isUpperCase(text.charAt(i + 1)))
+                        || (i > 0 && Character.isUpperCase(text.charAt(i - 1)));
+                if (latin.length() > 1 && !neighbourUpper) {
+                    out.append(Character.toUpperCase(latin.charAt(0))).append(latin.substring(1));
+                } else {
+                    out.append(latin.toUpperCase(Locale.ROOT));
+                }
+            }
+        }
+        return out.toString();
+    }
+
+    private static String latinFor(char c) {
+        switch (c) {
+            case 'а': return "a"; case 'б': return "b"; case 'в': return "v"; case 'г': return "g"; case 'д': return "d";
+            case 'е': return "e"; case 'ё': return "yo"; case 'ж': return "zh"; case 'з': return "z"; case 'и': return "i";
+            case 'й': return "y"; case 'к': return "k"; case 'л': return "l"; case 'м': return "m"; case 'н': return "n";
+            case 'о': return "o"; case 'п': return "p"; case 'р': return "r"; case 'с': return "s"; case 'т': return "t";
+            case 'у': return "u"; case 'ф': return "f"; case 'х': return "h"; case 'ц': return "ts"; case 'ч': return "ch";
+            case 'ш': return "sh"; case 'щ': return "sch"; case 'ъ': return ""; case 'ы': return "y"; case 'ь': return "";
+            case 'э': return "e"; case 'ю': return "yu"; case 'я': return "ya";
+            case 'і': return "i"; case 'ї': return "yi"; case 'є': return "ye"; case 'ґ': return "g"; case 'ў': return "u";
+            default: return null;
+        }
     }
 
     private static boolean isLatinToken(String token) {

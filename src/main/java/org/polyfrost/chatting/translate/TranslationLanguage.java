@@ -15,7 +15,9 @@ public enum TranslationLanguage {
     ARABIC("Arabic", "ar", "ar"),
     PORTUGUESE("Portuguese", "pt", "pt"),
     BENGALI("Bengali", "bn", "bn"),
-    RUSSIAN("Russian", "ru", "ru"),
+    RUSSIAN("Russian (ST)", "ru", "ru"),
+    // Russian written with Latin letters, for servers that only accept Latin: translated as Russian, then transliterated
+    RUSSIAN_LATIN("Russian (LT)", "ru", "ru_latn"),
     JAPANESE("Japanese", "ja", "ja"),
     GERMAN("German", "de", "de"),
     FRENCH("French", "fr", "fr"),
@@ -56,6 +58,7 @@ public enum TranslationLanguage {
 
     /** Menu label with the short form in brackets, e.g. "Spanish (ES)". */
     public String label() {
+        if (this == RUSSIAN || this == RUSSIAN_LATIN) return display;   // "(ST)" standard Cyrillic, "(LT)" Latin letters
         return display.replace(" (", " ").replace(")", "") + " (" + shortName() + ")";
     }
 
@@ -90,13 +93,15 @@ public enum TranslationLanguage {
         if (code == null || code.isEmpty()) return "Unknown";
         String lower = code.toLowerCase(Locale.ROOT);
         for (TranslationLanguage l : values()) {
-            if (l.code.toLowerCase(Locale.ROOT).equals(lower)) return l.display;
+            if (l == RUSSIAN_LATIN) continue;
+            if (l.code.toLowerCase(Locale.ROOT).equals(lower)) return l == RUSSIAN ? "Russian" : l.display;
         }
         String base = lower.contains("-") ? lower.substring(0, lower.indexOf('-')) : lower;
         for (TranslationLanguage l : values()) {
+            if (l == RUSSIAN_LATIN) continue;
             String lb = l.code.toLowerCase(Locale.ROOT);
             if (lb.contains("-")) lb = lb.substring(0, lb.indexOf('-'));
-            if (lb.equals(base)) return l.display;
+            if (lb.equals(base)) return l == RUSSIAN ? "Russian" : l.display;
         }
         return code.toUpperCase(Locale.ROOT);
     }

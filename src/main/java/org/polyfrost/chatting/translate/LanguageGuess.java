@@ -66,6 +66,16 @@ public final class LanguageGuess {
         return WORDS.get("en").contains(lowerCaseWord);
     }
 
+    /** True when the text has Cyrillic letters. */
+    public static boolean hasCyrillic(String text) {
+        for (int i = 0; i < text.length(); ) {
+            int cp = text.codePointAt(i);
+            i += Character.charCount(cp);
+            if (Character.isLetter(cp) && Character.UnicodeScript.of(cp) == Character.UnicodeScript.CYRILLIC) return true;
+        }
+        return false;
+    }
+
     /** True when the text has letters from a script other than Latin (Cyrillic, Chinese, Arabic...). */
     public static boolean hasNonLatin(String text) {
         for (int i = 0; i < text.length(); ) {
@@ -96,12 +106,19 @@ public final class LanguageGuess {
             }
         }
         String targetBase = target.code.indexOf('-') < 0 ? target.code : target.code.substring(0, target.code.indexOf('-'));
-        boolean targetIsLatin = !NON_LATIN_TARGETS.contains(targetBase);
+        // "Russian (LT)" is Russian in Latin letters, so it counts as a Latin-script target
+        boolean targetIsLatin = target == TranslationLanguage.RUSSIAN_LATIN || !NON_LATIN_TARGETS.contains(targetBase);
+        if (target == TranslationLanguage.RUSSIAN_LATIN && nonLatin == 0 && Translit.looksRomanizedRussian(text)) {
+            return Verdict.TARGET;                                              // already Russian in Latin letters
+        }
         if (targetIsLatin && nonLatin > 0) return Verdict.FOREIGN;               // Cyrillic, Chinese, Arabic... into a Latin language
         if (!targetIsLatin) return nonLatin == 0 && latin > 0 ? Verdict.FOREIGN : Verdict.UNSURE;
 
         // Russian typed with Latin letters ("privet kak dela", "4to ty delaesh")
-        if (target != TranslationLanguage.RUSSIAN && Translit.looksRomanizedRussian(text)) return Verdict.FOREIGN;
+        if (target != TranslationLanguage.RUSSIAN && target != TranslationLanguage.RUSSIAN_LATIN
+                && Translit.looksRomanizedRussian(text)) {
+            return Verdict.FOREIGN;
+        }
 
         String[] tokens = text.toLowerCase(Locale.ROOT).split("[^\\p{L}'’]+");
         int count = 0;

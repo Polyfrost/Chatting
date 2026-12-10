@@ -307,7 +307,7 @@ object ChattingConfig : Config(
         title = "Custom Target Language", category = "Translation",
         options = [
             "English", "Chinese (Simplified)", "Chinese (Traditional)", "Spanish", "Hindi", "Arabic",
-            "Portuguese", "Bengali", "Russian", "Japanese", "German", "French", "Korean", "Turkish",
+            "Portuguese", "Bengali", "Russian (ST)", "Russian (LT)", "Japanese", "German", "French", "Korean", "Turkish",
             "Italian", "Vietnamese", "Polish", "Ukrainian", "Dutch", "Indonesian", "Thai", "Persian",
             "Urdu", "Nepali", "Swedish", "Greek", "Czech", "Romanian", "Hebrew"
         ],
@@ -326,7 +326,7 @@ object ChattingConfig : Config(
         title = "My Message Language", category = "Translation",
         options = [
             "English", "Chinese (Simplified)", "Chinese (Traditional)", "Spanish", "Hindi", "Arabic",
-            "Portuguese", "Bengali", "Russian", "Japanese", "German", "French", "Korean", "Turkish",
+            "Portuguese", "Bengali", "Russian (ST)", "Russian (LT)", "Japanese", "German", "French", "Korean", "Turkish",
             "Italian", "Vietnamese", "Polish", "Ukrainian", "Dutch", "Indonesian", "Thai", "Persian",
             "Urdu", "Nepali", "Swedish", "Greek", "Czech", "Romanian", "Hebrew"
         ],

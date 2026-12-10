@@ -206,8 +206,16 @@ public final class ChatTranslator {
             else READY.add(new Ready(null, "That message is already in " + target.display + ".", null));
             return;
         }
+        // Russian text that only needs its letters changed: "Russian (LT)" is Russian written with Latin letters
+        if (target == TranslationLanguage.RUSSIAN_LATIN && LanguageGuess.hasCyrillic(text)) {
+            Result local = new Result(text, Translit.toLatin(text), "ru", 1.0, false, false);
+            if (callback != null) READY.add(new Ready(local, null, callback));
+            else READY.add(new Ready(local, null, null));
+            return;
+        }
         // Russian typed with Latin letters is converted back to Cyrillic first and translated as Russian
-        final boolean romanized = target != TranslationLanguage.RUSSIAN && Translit.looksRomanizedRussian(text);
+        final boolean romanized = target != TranslationLanguage.RUSSIAN && target != TranslationLanguage.RUSSIAN_LATIN
+                && Translit.looksRomanizedRussian(text);
         final String sendText = romanized ? Translit.toCyrillic(text) : text;
         final String source = romanized ? "ru" : "auto";
         // text in another script (Cyrillic, Chinese...) is clearly foreign, so the service's confidence only matters for Latin text
@@ -229,7 +237,9 @@ public final class ChatTranslator {
                         || res.translated.equalsIgnoreCase(sendText) || res.translated.equalsIgnoreCase(text);
                 double minConfidence = auto ? AUTO_MIN_CONFIDENCE : MANUAL_MIN_CONFIDENCE;
                 boolean unsure = checkConfidence && !same && res.confidence >= 0 && res.confidence < minConfidence;
-                Result out = new Result(text, res.translated, res.sourceLang, res.confidence, same, unsure);
+                // the service answers in Cyrillic for "Russian (LT)": the letters are changed to Latin here
+                String shown = target == TranslationLanguage.RUSSIAN_LATIN ? Translit.toLatin(res.translated) : res.translated;
+                Result out = new Result(text, shown, res.sourceLang, res.confidence, same, unsure);
                 if (auto && (same || unsure)) return;
                 if (callback != null) {
                     READY.add(new Ready(out, null, callback));
