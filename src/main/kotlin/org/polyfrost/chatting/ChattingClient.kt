@@ -23,7 +23,7 @@ object ChattingClient : ClientModInitializer {
         ChatShortcuts.initialize()
         ChatTabs.initialize()
 
-        HudManager.register(ChatWindowHud())
+        HudManager.register(ChatWindowHud(), ChattingConfig.id)
 
         EventManager.register(ServerJoinEvent::class.java, Runnable { TextTunnelsCompat.reevaluate() })
         EventManager.register(ServerJoinEvent::class.java, Runnable { ChatHeadsCompat.reevaluate() })
