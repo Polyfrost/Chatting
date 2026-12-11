@@ -6,6 +6,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor as GuiGraphics
 /*import net.minecraft.client.gui.GuiGraphics
 *///?}
 import net.minecraft.client.Minecraft
+import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.hud.v1.HudAnchor
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.hud.v1.LegacyHud
@@ -33,6 +34,8 @@ class ChatWindowHud : LegacyHud(
         tickPosition(this)
         return false
     }
+
+    override val linkedOptions: List<Property<*>> get() = ChattingConfig.hudOptions
 
     override fun hasBackground() = false
 
