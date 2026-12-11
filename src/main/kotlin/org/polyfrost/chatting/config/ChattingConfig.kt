@@ -2,6 +2,7 @@ package org.polyfrost.chatting.config
 
 import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.oneconfig.api.config.v1.Config
+import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.annotations.*
 import net.minecraft.client.Minecraft
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindHelper
@@ -382,6 +383,24 @@ object ChattingConfig : Config(
     fun openChatShortcutsScreen() {
         Platform.screen().display(ChatShortcutManagerScreen())
     }
+
+    private val hudOptionIds = listOf(
+        "textRenderType",
+        "chatBackgroundColor",
+        "separateUnfocusedBackground",
+        "unfocusedChatBackgroundColor",
+        "hoveredChatBackgroundColor",
+        "roundedChatCorners",
+        "chatCornerRadius",
+        "customChatWidth",
+        "chatWidth",
+        "customChatHeight",
+        "focusedChatHeight",
+        "unfocusedChatHeight",
+    )
+
+    /** The options that change how the chat window looks, also shown in the Chat Window HUD's settings */
+    val hudOptions: List<Property<*>> get() = hudOptionIds.map(::getProperty)
 
     private fun isHypixel(): Boolean {
         val server = Minecraft.getInstance().currentServer ?: return false
