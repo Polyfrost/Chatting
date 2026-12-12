@@ -10,6 +10,7 @@ import org.polyfrost.oneconfig.api.hud.v1.HudAnchor
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.hud.v1.LegacyHud
 import org.polyfrost.oneconfig.api.hud.v1.Section
+import org.polyfrost.chatting.Chatting
 import org.polyfrost.chatting.chat.ChatDimensions
 import org.polyfrost.chatting.config.ChattingConfig
 import kotlin.math.ceil
@@ -212,6 +213,7 @@ class ChatWindowHud : LegacyHud(
             if (!ChattingConfig.modEnabled) return false
             val hud = placed() ?: return false
             if (HudManager.isPreviewing(hud)) return false
+            if (hud.visibilityKeyActive && !hud.hidden && !chatFocused && !Chatting.peeking) return true
             if (HudManager.isDebugScreenVisible && !hud.showInF3) return true
             if (HudManager.isTabListVisible && !hud.showInTab) return true
             if (HudManager.isGuiScreenOpen && !chatFocused && !hud.showInScreens) return true
