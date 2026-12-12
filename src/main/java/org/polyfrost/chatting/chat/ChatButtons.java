@@ -20,6 +20,7 @@ public final class ChatButtons {
     }
 
     public static int perLineButtonCount() {
+        if (!ChattingConfig.INSTANCE.getHoverHighlight()) return 0;
         int count = 0;
         if (ChattingConfig.INSTANCE.getChatCopy()) count++;
         if (ChattingConfig.INSTANCE.getChatDelete()) count++;

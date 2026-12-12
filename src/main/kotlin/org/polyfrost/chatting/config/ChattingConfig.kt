@@ -52,6 +52,13 @@ object ChattingConfig : Config(
     )
     var unfocusedChatBackgroundColor = PolyColor.rgba(0, 0, 0, 255)
 
+    @Switch(
+        title = "Hover Highlight", category = "General",
+        description = "Show the hover background and per-message buttons when pointing at a chat message."
+    )
+    var hoverHighlight = true
+        get() = modEnabled && field
+
     @Color(
         title = "Hover Message Background Color", category = "General",
         description = "The color of the chat background when hovering over a message."
@@ -409,6 +416,7 @@ object ChattingConfig : Config(
     }
 
     init {
+        addDependency("hoveredChatBackgroundColor", "hoverHighlight")
         addDependency("rightClickCopyCtrl", "rightClickCopy")
         addDependency("chatCornerRadius", "roundedChatCorners")
         addDependency("unfocusedChatBackgroundColor", "separateUnfocusedBackground")
