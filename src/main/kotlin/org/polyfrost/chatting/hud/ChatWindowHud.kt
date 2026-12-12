@@ -204,7 +204,7 @@ class ChatWindowHud : LegacyHud(
         fun isActive(): Boolean {
             if (!ChattingConfig.modEnabled) return false
             val hud = placed() ?: return false
-            if (hud.effectivelyHidden) return false
+            if (hud.hidden) return false
             return HudManager.isPreviewing(hud) || ChattingConfig.chatWindowMoved || hud.effectiveScale != 1f
         }
 
@@ -213,7 +213,7 @@ class ChatWindowHud : LegacyHud(
             if (!ChattingConfig.modEnabled) return false
             val hud = placed() ?: return false
             if (HudManager.isPreviewing(hud)) return false
-            if (hud.effectivelyHidden && !chatFocused && !Chatting.peeking) return true
+            if (hud.visibilityKeyActive && !hud.hidden && !chatFocused && !Chatting.peeking) return true
             if (HudManager.isDebugScreenVisible && !hud.showInF3) return true
             if (HudManager.isTabListVisible && !hud.showInTab) return true
             if (HudManager.isGuiScreenOpen && !chatFocused && !hud.showInScreens) return true
