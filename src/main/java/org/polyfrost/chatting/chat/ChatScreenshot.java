@@ -303,6 +303,7 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 import net.minecraft.client.gui.GuiGraphics;
 import org.polyfrost.chatting.config.ChattingConfig;
+import org.polyfrost.chatting.hook.ChatLineHook;
 import org.polyfrost.oneconfig.api.notifications.v1.NotificationType;
 import org.polyfrost.oneconfig.api.notifications.v1.Notifications;
 import org.polyfrost.oneconfig.utils.v1.ClipboardHelper;
@@ -463,7 +464,8 @@ public final class ChatScreenshot {
                         mc.font.draw(bl, hx + o[0], y + o[1], 0xFF000000);
                     }
                 }
-                mc.font.draw(text, hx, y, 0xFFFFFFFF, style.shadow());
+                int color = ((ChatLineHook) line).chatting$isOwn() ? ChatPings.textColor(0xFFFFFFFF) : 0xFFFFFFFF;
+                mc.font.draw(text, hx, y, color, style.shadow());
                 y += 9;
             }
             persist(read(rt));
