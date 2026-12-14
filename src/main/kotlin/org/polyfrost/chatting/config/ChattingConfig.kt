@@ -119,7 +119,8 @@ object ChattingConfig : Config(
 
     @Color(
         title = "Own Message Text Color", category = "Mentions",
-        description = "The text color of your own messages."
+        description = "The text color of your own messages.",
+        alpha = false
     )
     var ownMessageTextColor = PolyColor.rgba(255, 170, 0, 255)
 

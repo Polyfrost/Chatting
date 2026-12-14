@@ -158,7 +158,7 @@ object ChatPings {
     /*@JvmStatic
     fun style(component: Component): Component {
         val color = ChattingConfig.colorOwnMessageText
-        val bold = ChattingConfig.boldOwnMessages
+        val bold = ChattingConfig.boldOwnMessages && mc.options.chatColors
         if (!color && !bold) return component
         val out: Component = LiteralText("")
         for (part in component) {
