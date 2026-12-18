@@ -22,6 +22,7 @@ public final class ChatButtons {
     public static int perLineButtonCount() {
         int count = 0;
         if (ChattingConfig.INSTANCE.getChatCopy()) count++;
+        if (ChattingConfig.INSTANCE.getChatTranslate()) count++;
         if (ChattingConfig.INSTANCE.getChatDelete()) count++;
         return count;
     }
@@ -30,6 +31,7 @@ public final class ChatButtons {
         int count = 0;
         if (ChattingConfig.INSTANCE.getChatScreenshot()) count++;
         if (ChattingConfig.INSTANCE.getChatDeleteHistory()) count++;
+        if (ChattingConfig.INSTANCE.getChatTranslateInput()) count++;
         if (ChattingConfig.INSTANCE.getChatSearch()) count++;
         return count;
     }
@@ -38,8 +40,14 @@ public final class ChatButtons {
         return perLineButtonCount() > 0;
     }
 
+    // the buttons on the left (translate my message, screenshot, clear, search)
     public static boolean hasGlobalButtons() {
         return globalButtonCount() > 0;
+    }
+
+    // the language selector at the bottom right of the chat screen
+    public static boolean hasRightButton() {
+        return ChattingConfig.INSTANCE.getChatLanguageSelect();
     }
 
     public static int perLineButtonsWidth() {

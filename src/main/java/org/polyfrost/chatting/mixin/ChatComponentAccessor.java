@@ -12,6 +12,9 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
 import java.util.List;
+//? if = 1.8.9 {
+/*import net.minecraft.network.chat.Component;
+*///?}
 
 @Mixin(ChatComponent.class)
 public interface ChatComponentAccessor {
@@ -46,5 +49,8 @@ public interface ChatComponentAccessor {
 
     /*@Accessor("hasNewMessagesSinceScroll")
     boolean chatting$hasNewMessagesSinceScroll();
+
+    @Invoker("addMessage")
+    void chatting$addMessage(Component component, int chatLineId, int updateCounter, boolean displayOnly);
     *///?}
 }
