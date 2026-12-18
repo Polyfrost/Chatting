@@ -57,10 +57,7 @@ public class FocusedAccessMixin {
 
     @Unique
     private int chatting$lineColor(int y2, int color, int chatBottom) {
-        //? if >=26.2 {
-        ChatComponent chat = Minecraft.getInstance().gui.hud.getChat();
-        //?} else
-        //ChatComponent chat = Minecraft.getInstance().gui.getChat();
+        ChatComponent chat = ChatBackground.chat();
         int line = (chatBottom - y2) / ((ChatComponentAccessor) chat).chatting$getLineHeight() + ChatHover.scrollPos();
         // truncated to match the buttons
         int mouseX = (int) ChatWindowHud.mapMouseX(chatting$mouseX);
@@ -68,7 +65,7 @@ public class FocusedAccessMixin {
         if (ChatHover.highlighted(chat, mouseX, mouseY, line)) {
             return ChattingConfig.INSTANCE.getHoveredChatBackgroundColor().getArgb();
         }
-        return ChatBackground.tint(color);
+        return ChatBackground.tintLine(color, line);
     }
 
     @Unique

@@ -25,6 +25,7 @@ import org.polyfrost.chatting.chat.ChatButtons;
 import org.polyfrost.chatting.chat.ChatDimensions;
 import org.polyfrost.chatting.chat.ChatHeads;
 import org.polyfrost.chatting.chat.ChatHover;
+import org.polyfrost.chatting.chat.ChatPings;
 import org.polyfrost.chatting.chat.ChatScrolling;
 import org.polyfrost.chatting.chat.ChatSearch;
 import org.polyfrost.chatting.chat.ChatTabs;
@@ -211,6 +212,9 @@ public class ChatComponentMixin implements ChatComponentHook {
     private PlayerInfo chatting$lastHeadOwner;
 
     @Unique
+    private boolean chatting$pendingOwn;
+
+    @Unique
     private boolean chatting$addingMessage;
     @Unique
     private int chatting$scrollPosBefore;
@@ -221,6 +225,7 @@ public class ChatComponentMixin implements ChatComponentHook {
 
     @Inject(method = "addMessageToDisplayQueue", at = @At("HEAD"), cancellable = true)
     private void chatting$detectHead(GuiMessage guiMessage, CallbackInfo ci) {
+        chatting$pendingOwn = ChatPings.INSTANCE.onMessage((Component) guiMessage.content(), chatting$refreshing, false);
         if (ChatTabs.INSTANCE.shouldFilter() && !ChatTabs.INSTANCE.shouldRender((Component) guiMessage.content())) {
             ci.cancel();
             return;
@@ -260,6 +265,7 @@ public class ChatComponentMixin implements ChatComponentHook {
     private void chatting$applyHead(Object element) {
         if (!chatting$refreshing) SmoothChat.INSTANCE.addLine(((GuiMessage.Line) element).content());
         ((ChatLineHook) element).chatting$setParent(chatting$currentMessage);
+        ((ChatLineHook) element).chatting$setOwn(chatting$pendingOwn);
         if (chatting$headConsumed) return;
         chatting$headConsumed = true;
         ((ChatLineHook) element).chatting$setPlayerInfo(chatting$pendingHead);
@@ -273,6 +279,7 @@ public class ChatComponentMixin implements ChatComponentHook {
     // 1.8.9 adds history and display lines together, so keep filtered messages in history
     @Inject(method = "addMessage(Lnet/minecraft/network/chat/Component;IIZ)V", at = @At("HEAD"), cancellable = true)
     private void chatting$detectHead(Component component, int chatLineId, int updateCounter, boolean displayOnly, CallbackInfo ci) {
+        chatting$pendingOwn = ChatPings.INSTANCE.onMessage(component, chatting$refreshing, chatLineId != 0);
         if ((ChatTabs.INSTANCE.shouldFilter() && !ChatTabs.INSTANCE.shouldRender(component))
             || (ChatSearch.INSTANCE.shouldFilter() && !ChatSearch.INSTANCE.matches(component))) {
             chatting$keepInHistory(component, chatLineId, updateCounter, displayOnly);
@@ -333,6 +340,7 @@ public class ChatComponentMixin implements ChatComponentHook {
     private void chatting$applyHead(Object element) {
         chatting$newLines++;
         if (!chatting$refreshing) SmoothChat.INSTANCE.addLine((ChatMessage) element);
+        ((ChatLineHook) element).chatting$setOwn(chatting$pendingOwn);
         if (chatting$headConsumed) return;
         chatting$headConsumed = true;
         ((ChatLineHook) element).chatting$setPlayerInfo(chatting$pendingHead);
@@ -600,7 +608,7 @@ public class ChatComponentMixin implements ChatComponentHook {
         if (focused && chatting$highlighted(line)) {
             color = ChattingConfig.INSTANCE.getHoveredChatBackgroundColor().getArgb();
         } else {
-            color = ChatBackground.tint(color);
+            color = ChatBackground.tint(color, line);
         }
         int chatBottom = RoundedChat.chatBottom(graphics.guiHeight());
         // render loop iterates bottom to top so the top line comes from the precomputed visible line count
@@ -695,7 +703,7 @@ public class ChatComponentMixin implements ChatComponentHook {
         int top = args.get(1);
         int right = (int) args.get(2) + chatting$buttonBackgroundWidth();
         int bottom = args.get(3);
-        int color = ChatBackground.tint(vanillaColor);
+        int color = ChatBackground.tintLine(vanillaColor, -bottom / 9 + ChatHover.scrollPos());
         if (minecraft.screen instanceof ChatScreen && chatting$highlighted(bottom)) {
             color = ChattingConfig.INSTANCE.getHoveredChatBackgroundColor().getArgb();
         }
