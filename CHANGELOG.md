@@ -359,7 +359,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed duplicated lines missing from chat screenshots
 - Fixed messages getting shuffled in whole chat screenshots
 
-## [1.4.1] - 2022-11-16
+## [1.4.1] - 2022-05-23
 
 ### Fixed
 
