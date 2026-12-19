@@ -4,8 +4,8 @@ package org.polyfrost.chatting.compat;
 /*import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiElement;
-import net.minecraft.client.render.platform.GlStateManager;
-import net.minecraft.resources.Identifier;
+import com.mojang.blaze3d.platform.GlStateManager;
+import net.minecraft.resources.ResourceLocation;
 
 public final class GuiGraphics {
     private final PoseStack pose = new PoseStack();
@@ -41,11 +41,11 @@ public final class GuiGraphics {
         this.alpha = alpha;
     }
 
-    public void blit(Identifier texture, int x, int y, float u, float v, int width, int height, int textureWidth, int textureHeight) {
+    public void blit(ResourceLocation texture, int x, int y, float u, float v, int width, int height, int textureWidth, int textureHeight) {
         blit(texture, x, y, width, height, u, v, width, height, textureWidth, textureHeight);
     }
 
-    public void blit(Identifier texture, int x, int y, int width, int height, float u, float v, int regionWidth, int regionHeight, int textureWidth, int textureHeight) {
+    public void blit(ResourceLocation texture, int x, int y, int width, int height, float u, float v, int regionWidth, int regionHeight, int textureWidth, int textureHeight) {
         Minecraft.getInstance().getTextureManager().bind(texture);
         GlStateManager.enableBlend();
         GlStateManager.color4f(red, green, blue, alpha);

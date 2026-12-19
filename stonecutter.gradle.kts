@@ -1,28 +1,20 @@
 plugins {
     id("dev.kikugie.stonecutter")
+    id("org.polyfrost.mod.root")
 }
 
-stonecutter active "26.4" /* [SC] DO NOT EDIT */
+stonecutter active "26.4-fabric" /* [SC] DO NOT EDIT */
 
-stonecutter handlers {
-    inherit("aw", "ct")
+polyfrost {
+    replacements {
+        legacyNames()
+        classTweakerNamed()
+    }
+    format { ratchetFrom = "origin/main" }
 }
 
 stonecutter parameters {
-    replacements.string {
-        direction = eval(current.version, "< 1.21.11")
-        from = "net.minecraft.Util"
-        to = "net.minecraft.util.Util"
-    }
-
-    replacements.string {
-        direction = eval(current.version, ">=26.1")
-        from = "classTweaker v2 named"
-        to = "classTweaker v2 official"
-    }
-
     replacements.string(eval(current.version, "= 1.8.9")) {
-        replace("import com.mojang.blaze3d.platform.InputConstants", "import org.polyfrost.oneconfig.internal.legacy.InputConstants")
         replace("import com.mojang.blaze3d.platform.NativeImage", "import org.polyfrost.oneconfig.internal.legacy.NativeImage")
         replace("import com.mojang.blaze3d.platform.Window", "import org.polyfrost.oneconfig.internal.legacy.Window")
         replace("import net.minecraft.client.gui.GuiGraphics", "import org.polyfrost.chatting.compat.GuiGraphics")
@@ -44,9 +36,4 @@ stonecutter parameters {
         replace("import net.minecraft.client.renderer.RenderPipelines", "import net.minecraft.client.gui.GuiPipeline")
         replace("RenderPipelines.GUI_TEXTURED", "GuiPipeline.TEXTURED")
     }
-}
-
-stonecutter tasks {
-    order("publishModrinth")
-    order("publishCurseforge")
 }

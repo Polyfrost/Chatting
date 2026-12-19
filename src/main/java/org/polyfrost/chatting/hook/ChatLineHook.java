@@ -3,38 +3,56 @@ package org.polyfrost.chatting.hook;
 //? if >=26 {
 import net.minecraft.client.multiplayer.chat.GuiMessage;
 //?} else {
-/*//~ if =1.8.9 'net.minecraft.client.GuiMessage' -> 'net.minecraft.client.gui.ChatMessage'
-import net.minecraft.client.GuiMessage;
+/*import net.minecraft.client.GuiMessage;
 *///?}
 import net.minecraft.client.multiplayer.PlayerInfo;
 import org.jetbrains.annotations.Nullable;
 
+// GuiMessageLineMixin implements it, these bodies only exist for the class tweaker's injected interface
 public interface ChatLineHook {
 
     @Nullable
-    PlayerInfo chatting$getPlayerInfo();
+    default PlayerInfo chatting$getPlayerInfo() {
+        throw new UnsupportedOperationException();
+    }
 
-    void chatting$setPlayerInfo(@Nullable PlayerInfo info);
+    default void chatting$setPlayerInfo(@Nullable PlayerInfo info) {
+        throw new UnsupportedOperationException();
+    }
 
-    boolean chatting$isHeadHidden();
+    default boolean chatting$isHeadHidden() {
+        throw new UnsupportedOperationException();
+    }
 
-    void chatting$setHeadHidden(boolean hidden);
+    default void chatting$setHeadHidden(boolean hidden) {
+        throw new UnsupportedOperationException();
+    }
 
-    boolean chatting$isOwn();
+    default boolean chatting$isOwn() {
+        throw new UnsupportedOperationException();
+    }
 
-    void chatting$setOwn(boolean own);
+    default void chatting$setOwn(boolean own) {
+        throw new UnsupportedOperationException();
+    }
 
     // pairing by reference avoids the List#indexOf pitfall that GuiMessage.Line being a record creates for duplicate messages
     @Nullable
-    //~ if =1.8.9 'GuiMessage' -> 'ChatMessage'
-    GuiMessage chatting$getParent();
+    default GuiMessage chatting$getParent() {
+        throw new UnsupportedOperationException();
+    }
 
-    //~ if =1.8.9 'GuiMessage' -> 'ChatMessage'
-    void chatting$setParent(@Nullable GuiMessage parent);
+    default void chatting$setParent(@Nullable GuiMessage parent) {
+        throw new UnsupportedOperationException();
+    }
     //? if = 1.8.9 {
 
-    /*boolean chatting$isEndOfEntry();
+    /*default boolean chatting$isEndOfEntry() {
+        throw new UnsupportedOperationException();
+    }
 
-    void chatting$setEndOfEntry(boolean endOfEntry);
+    default void chatting$setEndOfEntry(boolean endOfEntry) {
+        throw new UnsupportedOperationException();
+    }
     *///?}
 }

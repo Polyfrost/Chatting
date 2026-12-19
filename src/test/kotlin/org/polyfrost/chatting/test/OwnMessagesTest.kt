@@ -7,7 +7,7 @@ import org.polyfrost.chatting.chat.OwnMessages
 import net.minecraft.network.chat.Component
 //?} else {
 /*import net.minecraft.text.LiteralText
-import net.minecraft.text.TranslatableText
+import net.minecraft.network.chat.contents.TranslatableContents
 *///?}
 
 class OwnMessagesTest {
@@ -129,7 +129,7 @@ class OwnMessagesTest {
 
     private fun player(name: String, display: String = name) = Component.literal(display).withStyle { it.withInsertion(name) }
     //?} else {
-    /*private fun translatable(key: String, vararg args: Any) = TranslatableText(key, *args)
+    /*private fun translatable(key: String, vararg args: Any) = TranslatableContents(key, *args)
 
     private fun player(name: String, display: String = name) = LiteralText(display).also { it.style.setInsertion(name) }
     *///?}

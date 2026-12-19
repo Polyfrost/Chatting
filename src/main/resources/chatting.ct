@@ -1,4 +1,30 @@
-classTweaker v2 official
+classTweaker v1 official
+
+accessible	field	net/minecraft/client/gui/components/ChatComponent	chatScrollbarPos	I
+accessible	field	net/minecraft/client/gui/components/ChatComponent	trimmedMessages	Ljava/util/List;
+accessible	field	net/minecraft/client/gui/components/ChatComponent	allMessages	Ljava/util/List;
+inject-interface	net/minecraft/client/gui/components/ChatComponent	org/polyfrost/chatting/hook/ChatComponentHook
+
+#? if > 1.8.9 {
+accessible	method	net/minecraft/client/gui/components/ChatComponent	getLineHeight	()I
+#?}
+
+#? if >=1.21.11 {
+accessible	method	net/minecraft/client/gui/components/ChatComponent	getScale	()D
+accessible	method	net/minecraft/client/gui/components/ChatComponent	getWidth	()I
+#?}
+
+#? if >=26 {
+inject-interface	net/minecraft/client/multiplayer/chat/GuiMessage$Line	org/polyfrost/chatting/hook/ChatLineHook
+#?} elif > 1.8.9 {
+#inject-interface	net/minecraft/client/GuiMessage$Line	org/polyfrost/chatting/hook/ChatLineHook
+#?} else {
+#inject-interface	net/minecraft/client/GuiMessage	org/polyfrost/chatting/hook/ChatLineHook
+#?}
+
+#? if >=1.21.6 {
+inject-interface	net/minecraft/client/gui/render/GuiRenderer	org/polyfrost/chatting/hook/GuiRendererInterface
+#?}
 
 #? if >=1.21.6 && <26.2 {
 #accessible	class	net/minecraft/client/gui/render/GuiRenderer$Draw
@@ -14,5 +40,6 @@ accessible	field	net/minecraft/client/renderer/GameRenderer	guiRenderer	Lnet/min
 
 #? if = 1.8.9 {
 #inject-interface	net/minecraft/client/Options	org/polyfrost/chatting/compat/OptionsCompat
-#accessible	field	net/minecraft/client/render/texture/TextureManager	textures	Ljava/util/Map;
+#accessible	field	net/minecraft/client/renderer/texture/TextureManager	textures	Ljava/util/Map;
+#accessible	field	net/minecraft/client/gui/components/ChatComponent	hasNewMessagesSinceScroll	Z
 #?}

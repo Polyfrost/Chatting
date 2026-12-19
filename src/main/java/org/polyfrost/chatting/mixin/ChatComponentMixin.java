@@ -5,6 +5,7 @@ import net.minecraft.client.gui.components.ChatComponent;
 import org.polyfrost.chatting.Chatting;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import org.spongepowered.asm.mixin.Mixin;
@@ -13,8 +14,7 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 //? if >=26 {
 import net.minecraft.client.multiplayer.chat.GuiMessage;
 //?} else {
-/*//~ if =1.8.9 'net.minecraft.client.GuiMessage' -> 'net.minecraft.client.gui.ChatMessage'
-import net.minecraft.client.GuiMessage;
+/*import net.minecraft.client.GuiMessage;
 *///?}
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;
@@ -51,9 +51,9 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.util.FormattedCharSequence;
 *///?}
-//? if <26 {
-/*import net.minecraft.client.gui.GuiGraphics;
-*///?}
+   //? if <26 {
+   /*import net.minecraft.client.gui.GuiGraphics;
+   *///?}
 //? if >=26 {
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 //?}
@@ -63,11 +63,9 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.platform.Window;
 import net.minecraft.client.gui.GuiElement;
 import net.minecraft.client.gui.screens.ChatScreen;
-import net.minecraft.client.render.platform.GlStateManager;
+import com.mojang.blaze3d.platform.GlStateManager;
 import org.lwjgl.input.Mouse;
 import org.spongepowered.asm.mixin.injection.Constant;
-import org.spongepowered.asm.mixin.injection.ModifyArgs;
-import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
 *///?}
 
 @Mixin(ChatComponent.class)
@@ -86,15 +84,15 @@ public class ChatComponentMixin implements ChatComponentHook {
 
     //? if = 1.8.9 {
     /*@Shadow @Final private Minecraft minecraft;
-    @Shadow @Final private List<ChatMessage> allMessages;
+    @Shadow @Final private List<GuiMessage> allMessages;
     @Shadow private boolean hasNewMessagesSinceScroll;
     *///?}
 
     //? if = 1.8.9 {
     /*// 1.8.9 render has no focused parameter
-    @Inject(method = "isChatFocused", at = @At("HEAD"), cancellable = true)
-    private void chatting$peek(CallbackInfoReturnable<Boolean> cir) {
-        if (Chatting.INSTANCE.getPeeking()) cir.setReturnValue(true);
+    @WrapMethod(method = "isChatFocused")
+    private boolean chatting$inline$peek(Operation<Boolean> original) {
+        return Chatting.INSTANCE.getPeeking() || original.call();
     }
     *///?} elif <=1.21.10 {
     /*@ModifyVariable(method = "render", at = @At("HEAD"), argsOnly = true, ordinal = 0)
@@ -111,96 +109,73 @@ public class ChatComponentMixin implements ChatComponentHook {
     @ModifyVariable(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;ILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;Z)V", at = @At("HEAD"), argsOnly = true, ordinal = 0)
     private ChatComponent.DisplayMode chatting$peek(ChatComponent.DisplayMode mode) {
         return (mode == ChatComponent.DisplayMode.BACKGROUND && (Chatting.INSTANCE.getPeeking() || ChatWindowHud.isEditing()))
-            ? ChatComponent.DisplayMode.FOREGROUND
-            : mode;
+                ? ChatComponent.DisplayMode.FOREGROUND
+                : mode;
     }
     //?}
 
-    @Inject(method = "getWidth()I", at = @At("HEAD"), cancellable = true)
-    private void chatting$width(CallbackInfoReturnable<Integer> cir) {
-        if (ChattingConfig.INSTANCE.getCustomChatWidth()) {
-            cir.setReturnValue(ChatDimensions.width());
-        }
+    @WrapMethod(method = "getWidth()I")
+    private int chatting$inline$width(Operation<Integer> original) {
+        return ChattingConfig.INSTANCE.getCustomChatWidth() ? ChatDimensions.width() : original.call();
     }
 
-    @Inject(method = "getHeight()I", at = @At("HEAD"), cancellable = true)
-    private void chatting$height(CallbackInfoReturnable<Integer> cir) {
+    @WrapMethod(method = "getHeight()I")
+    private int chatting$inline$height(Operation<Integer> original) {
         boolean focused = ((ChatComponent) (Object) this).isChatFocused();
         boolean peeking = Chatting.INSTANCE.getPeeking() && !focused;
-        if (!peeking && !ChattingConfig.INSTANCE.getCustomChatHeight()) return;
-        cir.setReturnValue(ChatDimensions.height(focused || peeking));
+        if (!peeking && !ChattingConfig.INSTANCE.getCustomChatHeight()) return original.call();
+        return ChatDimensions.height(focused || peeking);
     }
 
     //? if >=1.21.11 <26 {
-    /*@Unique private boolean chatting$posed;
-
-    @Inject(method = "render(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/gui/Font;IIIZZ)V", at = @At("HEAD"), cancellable = true)
-    private void chatting$beginChatWindow(GuiGraphics graphics, Font font, int ticks, int mouseX, int mouseY, boolean focused, boolean changeCursor, CallbackInfo ci) {
-        if (ChatWindowHud.shouldHideForVisibility(((ChatComponent) (Object) this).isChatFocused())) {
-            chatting$posed = false;
-            ci.cancel();
-            return;
-        }
+    /*@WrapMethod(method = "render(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/gui/Font;IIIZZ)V")
+    private void chatting$inline$chatWindow(GuiGraphics graphics, Font font, int ticks, int mouseX, int mouseY, boolean focused, boolean changeCursor, Operation<Void> original) {
+        if (ChatWindowHud.shouldHideForVisibility(((ChatComponent) (Object) this).isChatFocused())) return;
         chatting$installPreview();
         ChatScrolling.INSTANCE.step(chatScrollbarPos);
         boolean hud = ChatWindowHud.isActive();
         float smoothDy = chatting$previewing ? 0f : SmoothChat.INSTANCE.translateY(chatScrollbarPos > 0);
-        chatting$posed = hud || smoothDy != 0f;
-        if (!chatting$posed) return;
-        graphics.pose().pushMatrix();
-        if (smoothDy != 0f) graphics.pose().translate(0.0F, smoothDy);
-        if (hud) {
-            float scale = ChatWindowHud.chatScale();
-            graphics.pose().translate(ChatWindowHud.chatTranslateX(), ChatWindowHud.chatTranslateY());
-            if (scale != 1f) graphics.pose().scale(scale, scale);
-            graphics.pose().translate(-ChatWindowHud.anchorLeft(), -ChatWindowHud.anchorTop());
+        boolean posed = hud || smoothDy != 0f;
+        if (posed) {
+            graphics.pose().pushMatrix();
+            if (smoothDy != 0f) graphics.pose().translate(0.0F, smoothDy);
+            if (hud) {
+                float scale = ChatWindowHud.chatScale();
+                graphics.pose().translate(ChatWindowHud.chatTranslateX(), ChatWindowHud.chatTranslateY());
+                if (scale != 1f) graphics.pose().scale(scale, scale);
+                graphics.pose().translate(-ChatWindowHud.anchorLeft(), -ChatWindowHud.anchorTop());
+            }
         }
-    }
-
-    @Inject(method = "render(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/gui/Font;IIIZZ)V", at = @At("RETURN"))
-    private void chatting$endChatWindow(GuiGraphics graphics, Font font, int ticks, int mouseX, int mouseY, boolean focused, boolean changeCursor, CallbackInfo ci) {
+        original.call(graphics, font, ticks, mouseX, mouseY, focused, changeCursor);
         chatting$restorePreview();
-        if (!chatting$posed) return;
-        chatting$posed = false;
-        graphics.pose().popMatrix();
+        if (posed) graphics.pose().popMatrix();
     }
     *///?} elif >=26 {
-    @Unique private boolean chatting$posed;
-
-    //~ if >=26.4 'Font;IIIL' -> 'Font;IL' {
-    @Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;ILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;Z)V", at = @At("HEAD"), cancellable = true)
+    //~ if >=26.4 'Font;IIIL' -> 'Font;IL'
+    @WrapMethod(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;ILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;Z)V")
     //~ if >=26.4 'ticks, int mouseX, int mouseY, ChatComponent' -> 'ticks, ChatComponent'
-    private void chatting$beginChatWindow(GuiGraphicsExtractor graphics, Font font, int ticks, ChatComponent.DisplayMode mode, boolean changeCursor, CallbackInfo ci) {
-        if (ChatWindowHud.shouldHideForVisibility(((ChatComponent) (Object) this).isChatFocused())) {
-            chatting$posed = false;
-            ci.cancel();
-            return;
-        }
+    private void chatting$inline$chatWindow(GuiGraphicsExtractor graphics, Font font, int ticks, ChatComponent.DisplayMode mode, boolean changeCursor, Operation<Void> original) {
+        if (ChatWindowHud.shouldHideForVisibility(((ChatComponent) (Object) this).isChatFocused())) return;
         chatting$installPreview();
         ChatScrolling.INSTANCE.step(chatScrollbarPos);
         boolean hud = ChatWindowHud.isActive();
         float smoothDy = chatting$previewing ? 0f : SmoothChat.INSTANCE.translateY(chatScrollbarPos > 0);
-        chatting$posed = hud || smoothDy != 0f;
-        if (!chatting$posed) return;
-        graphics.pose().pushMatrix();
-        if (smoothDy != 0f) graphics.pose().translate(0.0F, smoothDy);
-        if (hud) {
-            float scale = ChatWindowHud.chatScale();
-            graphics.pose().translate(ChatWindowHud.chatTranslateX(), ChatWindowHud.chatTranslateY());
-            if (scale != 1f) graphics.pose().scale(scale, scale);
-            graphics.pose().translate(-ChatWindowHud.anchorLeft(), -ChatWindowHud.anchorTop());
+        boolean posed = hud || smoothDy != 0f;
+        if (posed) {
+            graphics.pose().pushMatrix();
+            if (smoothDy != 0f) graphics.pose().translate(0.0F, smoothDy);
+            if (hud) {
+                float scale = ChatWindowHud.chatScale();
+                graphics.pose().translate(ChatWindowHud.chatTranslateX(), ChatWindowHud.chatTranslateY());
+                if (scale != 1f) graphics.pose().scale(scale, scale);
+                graphics.pose().translate(-ChatWindowHud.anchorLeft(), -ChatWindowHud.anchorTop());
+            }
         }
-    }
-
-    @Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;ILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;Z)V", at = @At("RETURN"))
-    //~ if >=26.4 'ticks, int mouseX, int mouseY, ChatComponent' -> 'ticks, ChatComponent'
-    private void chatting$endChatWindow(GuiGraphicsExtractor graphics, Font font, int ticks, ChatComponent.DisplayMode mode, boolean changeCursor, CallbackInfo ci) {
+        //~ if >=26.4 'ticks, mouseX, mouseY, mode' -> 'ticks, mode'
+        original.call(graphics, font, ticks, mode, changeCursor);
         chatting$restorePreview();
-        if (!chatting$posed) return;
-        chatting$posed = false;
-        graphics.pose().popMatrix();
+        if (posed) graphics.pose().popMatrix();
     }
-    //~}
     //?}
 
     @Unique
@@ -221,28 +196,23 @@ public class ChatComponentMixin implements ChatComponentHook {
     @Unique
     private GuiMessage chatting$currentMessage;
 
-    @Inject(method = "addMessageToDisplayQueue", at = @At("HEAD"), cancellable = true)
-    private void chatting$detectHead(GuiMessage guiMessage, CallbackInfo ci) {
-        chatting$pendingOwn = OwnMessages.INSTANCE.shouldHighlight((Component) guiMessage.content());
-        if (ChatTabs.INSTANCE.shouldFilter() && !ChatTabs.INSTANCE.shouldRender((Component) guiMessage.content())) {
-            ci.cancel();
-            return;
-        }
-        if (ChatSearch.INSTANCE.shouldFilter() && !ChatSearch.INSTANCE.matches((Component) guiMessage.content())) {
-            ci.cancel();
-            return;
-        }
+    @WrapMethod(method = "addMessageToDisplayQueue")
+    private void chatting$detectHead(GuiMessage guiMessage, Operation<Void> original) {
+        chatting$pendingOwn = OwnMessages.INSTANCE.shouldHighlight(guiMessage.content());
+        if (ChatTabs.INSTANCE.shouldFilter() && !ChatTabs.INSTANCE.shouldRender(guiMessage.content())) return;
+        if (ChatSearch.INSTANCE.shouldFilter() && !ChatSearch.INSTANCE.matches(guiMessage.content())) return;
         chatting$currentMessage = guiMessage;
         chatting$headConsumed = false;
         chatting$pendingHead = ChattingConfig.INSTANCE.getShowChatHeads()
-            ? ChatHeads.INSTANCE.detect((Component) guiMessage.content())
-            : null;
+                ? ChatHeads.INSTANCE.detect(guiMessage.content())
+                : null;
         chatting$pendingHideHead = ChattingConfig.INSTANCE.getHideChatHeadOnConsecutiveMessages()
-            && ChatHeads.INSTANCE.sameOwner(chatting$pendingHead, ChatHover.entryOwner((ChatComponent) (Object) this, 0));
+                && ChatHeads.INSTANCE.sameOwner(chatting$pendingHead, ChatHover.entryOwner((ChatComponent) (Object) this, 0));
         if (!chatting$refreshing) SmoothChat.INSTANCE.start();
         chatting$addingMessage = true;
         chatting$scrollPosBefore = chatScrollbarPos;
         OwnMessages.styling = chatting$pendingOwn;
+        original.call(guiMessage);
     }
 
     @ModifyExpressionValue(method = "addMessageToDisplayQueue", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/Mth;floor(D)I"))
@@ -276,13 +246,12 @@ public class ChatComponentMixin implements ChatComponentHook {
     private int chatting$newLines;
 
     // 1.8.9 adds history and display lines together, so keep filtered messages in history
-    @Inject(method = "addMessage(Lnet/minecraft/network/chat/Component;IIZ)V", at = @At("HEAD"), cancellable = true)
-    private void chatting$detectHead(Component component, int chatLineId, int updateCounter, boolean displayOnly, CallbackInfo ci) {
+    @WrapMethod(method = "addMessage(Lnet/minecraft/network/chat/Component;IIZ)V")
+    private void chatting$detectHead(Component component, int chatLineId, int updateCounter, boolean displayOnly, Operation<Void> original) {
         chatting$pendingOwn = OwnMessages.INSTANCE.shouldHighlight(component);
         if ((ChatTabs.INSTANCE.shouldFilter() && !ChatTabs.INSTANCE.shouldRender(component))
             || (ChatSearch.INSTANCE.shouldFilter() && !ChatSearch.INSTANCE.matches(component))) {
             chatting$keepInHistory(component, chatLineId, updateCounter, displayOnly);
-            ci.cancel();
             return;
         }
         chatting$newLines = 0;
@@ -295,13 +264,14 @@ public class ChatComponentMixin implements ChatComponentHook {
         if (!chatting$refreshing) SmoothChat.INSTANCE.start();
         chatting$addingMessage = true;
         chatting$scrollPosBefore = chatScrollbarPos;
+        original.call(component, chatLineId, updateCounter, displayOnly);
     }
 
     @Unique
     private void chatting$keepInHistory(Component component, int chatLineId, int updateCounter, boolean displayOnly) {
         if (chatLineId != 0) ((ChatComponent) (Object) this).removeMessage(chatLineId);
         if (displayOnly) return;
-        allMessages.add(0, new ChatMessage(updateCounter, component, chatLineId));
+        allMessages.add(0, new GuiMessage(updateCounter, component, chatLineId));
         while (allMessages.size() > 100) allMessages.remove(allMessages.size() - 1);
     }
 
@@ -311,21 +281,22 @@ public class ChatComponentMixin implements ChatComponentHook {
         return width - 10;
     }
 
-    @ModifyArg(method = "addMessage(Lnet/minecraft/network/chat/Component;IIZ)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/TextRenderUtils;wrapText(Lnet/minecraft/network/chat/Component;ILnet/minecraft/client/gui/Font;ZZ)Ljava/util/List;"), index = 0)
+    @ModifyArg(method = "addMessage(Lnet/minecraft/network/chat/Component;IIZ)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/ComponentRenderUtils;wrapText(Lnet/minecraft/network/chat/Component;ILnet/minecraft/client/gui/Font;ZZ)Ljava/util/List;"), index = 0)
     private Component chatting$styleOwn(Component text) {
         return chatting$pendingOwn ? OwnMessages.style(text) : text;
     }
 
     @Inject(method = "addMessage(Lnet/minecraft/network/chat/Component;IIZ)V", at = @At("RETURN"))
+    @SuppressWarnings("ReferenceEquality") // the entry vanilla just added holds this exact component
     private void chatting$endDisplayQueue(Component component, int chatLineId, int updateCounter, boolean displayOnly, CallbackInfo ci) {
         if (!chatting$addingMessage) return;
         chatting$addingMessage = false;
         int delta = chatScrollbarPos - chatting$scrollPosBefore;
         if (delta != 0) ChatScrolling.INSTANCE.shift(delta);
         // the history entry only exists after vanilla adds it
-        ChatMessage parent = null;
-        for (ChatMessage entry : allMessages) {
-            if (entry.getText() == component) {
+        GuiMessage parent = null;
+        for (GuiMessage entry : allMessages) {
+            if (entry.content() == component) {
                 parent = entry;
                 break;
             }
@@ -333,7 +304,7 @@ public class ChatComponentMixin implements ChatComponentHook {
         // wrapped lines are inserted at the front, so index 0 ends the entry
         int count = Math.min(chatting$newLines, trimmedMessages.size());
         for (int i = 0; i < count; i++) {
-            ChatLineHook line = (ChatLineHook) trimmedMessages.get(i);
+            ChatLineHook line = trimmedMessages.get(i);
             line.chatting$setParent(parent);
             line.chatting$setEndOfEntry(i == 0);
         }
@@ -342,13 +313,13 @@ public class ChatComponentMixin implements ChatComponentHook {
     @Unique
     private void chatting$applyHead(Object element) {
         chatting$newLines++;
-        if (!chatting$refreshing) SmoothChat.INSTANCE.addLine((ChatMessage) element);
+        if (!chatting$refreshing) SmoothChat.INSTANCE.addLine((GuiMessage) element);
         ((ChatLineHook) element).chatting$setOwn(chatting$pendingOwn);
         if (chatting$headConsumed) return;
         chatting$headConsumed = true;
         ((ChatLineHook) element).chatting$setPlayerInfo(chatting$pendingHead);
         ((ChatLineHook) element).chatting$setHeadHidden(chatting$pendingHideHead);
-        ChatHeads.INSTANCE.tag((ChatMessage) element, chatting$pendingHead, chatting$pendingHideHead);
+        ChatHeads.INSTANCE.tag((GuiMessage) element, chatting$pendingHead, chatting$pendingHideHead);
     }
     *///?}
 
@@ -364,14 +335,14 @@ public class ChatComponentMixin implements ChatComponentHook {
 
     @Shadow
     @Final
-    //~ if =1.8.9 'GuiMessage.Line' -> 'ChatMessage'
+    //~ if =1.8.9 'GuiMessage.Line' -> 'GuiMessage'
     private List<GuiMessage.Line> trimmedMessages;
 
     @Unique
     private boolean chatting$previewing;
 
     @Unique
-    //~ if =1.8.9 'GuiMessage.Line' -> 'ChatMessage'
+    //~ if =1.8.9 'GuiMessage.Line' -> 'GuiMessage'
     private final List<GuiMessage.Line> chatting$previewBackup = new ArrayList<>();
 
     @Unique
@@ -437,47 +408,32 @@ public class ChatComponentMixin implements ChatComponentHook {
 
     //? if > 1.8.9 <=1.21.10 {
     /*@Unique
-    private boolean chatting$posed;
-
-    @Unique
-    private boolean chatting$sawLineFill;
-
-    @Unique
     private int chatting$visibleLines;
 
-    @Inject(method = "render", at = @At("HEAD"), cancellable = true)
-    private void chatting$beginChatWindow(GuiGraphics graphics, int tick, int mouseX, int mouseY, boolean focused, CallbackInfo ci) {
-        chatting$sawLineFill = false;
-        if (ChatWindowHud.shouldHideForVisibility(((ChatComponent) (Object) this).isChatFocused())) {
-            chatting$posed = false;
-            ci.cancel();
-            return;
-        }
+    @WrapMethod(method = "render")
+    private void chatting$inline$chatWindow(GuiGraphics graphics, int tick, int mouseX, int mouseY, boolean focused, Operation<Void> original) {
+        if (ChatWindowHud.shouldHideForVisibility(((ChatComponent) (Object) this).isChatFocused())) return;
         chatting$installPreview();
         ChatScrolling.INSTANCE.step(chatScrollbarPos);
-        // peek ModifyVariable also targets HEAD and may run after this inject so focused is recomputed here and the OR is idempotent
+        // the peek ModifyVariable only changes focused inside render, so the same OR is applied here
         chatting$visibleLines = chatting$countVisibleLines(tick,
             focused || Chatting.INSTANCE.getPeeking() || ChatWindowHud.isEditing());
         boolean hud = ChatWindowHud.isActive();
         float smoothDy = chatting$previewing ? 0f : SmoothChat.INSTANCE.translateY(chatScrollbarPos > 0);
-        chatting$posed = hud || smoothDy != 0f;
-        if (!chatting$posed) return;
-        float scale = ChatWindowHud.chatScale();
-        graphics.pose().pushPose();
-        if (smoothDy != 0f) graphics.pose().translate(0.0F, smoothDy, 0.0F);
-        if (hud) {
-            graphics.pose().translate(ChatWindowHud.chatTranslateX(), ChatWindowHud.chatTranslateY(), 0.0F);
-            if (scale != 1f) graphics.pose().scale(scale, scale, 1.0F);
-            graphics.pose().translate(-ChatWindowHud.anchorLeft(), -ChatWindowHud.anchorTop(), 0.0F);
+        boolean posed = hud || smoothDy != 0f;
+        if (posed) {
+            float scale = ChatWindowHud.chatScale();
+            graphics.pose().pushPose();
+            if (smoothDy != 0f) graphics.pose().translate(0.0F, smoothDy, 0.0F);
+            if (hud) {
+                graphics.pose().translate(ChatWindowHud.chatTranslateX(), ChatWindowHud.chatTranslateY(), 0.0F);
+                if (scale != 1f) graphics.pose().scale(scale, scale, 1.0F);
+                graphics.pose().translate(-ChatWindowHud.anchorLeft(), -ChatWindowHud.anchorTop(), 0.0F);
+            }
         }
-    }
-
-    @Inject(method = "render", at = @At("RETURN"))
-    private void chatting$endChatWindow(GuiGraphics graphics, int tick, int mouseX, int mouseY, boolean focused, CallbackInfo ci) {
+        original.call(graphics, tick, mouseX, mouseY, focused);
         chatting$restorePreview();
-        if (!chatting$posed) return;
-        chatting$posed = false;
-        graphics.pose().popPose();
+        if (posed) graphics.pose().popPose();
     }
 
     @ModifyVariable(method = "render", at = @At("HEAD"), argsOnly = true, ordinal = 1)
@@ -522,41 +478,30 @@ public class ChatComponentMixin implements ChatComponentHook {
         return ChatWindowHud.mapMouseY(y);
     }
     *///?} elif = 1.8.9 {
-    /*@Unique
-    private boolean chatting$posed;
-
-    @Inject(method = "render", at = @At("HEAD"), cancellable = true)
-    private void chatting$beginChatWindow(int ticks, CallbackInfo ci) {
-        if (ChatWindowHud.shouldHideForVisibility(((ChatComponent) (Object) this).isChatFocused())) {
-            chatting$posed = false;
-            ci.cancel();
-            return;
-        }
+    /*@WrapMethod(method = "render")
+    private void chatting$inline$chatWindow(int ticks, Operation<Void> original) {
+        if (ChatWindowHud.shouldHideForVisibility(((ChatComponent) (Object) this).isChatFocused())) return;
         chatting$installPreview();
         ChatScrolling.INSTANCE.step(chatScrollbarPos);
         GlStateManager.pushMatrix();
         // vanilla draws chat 28px above the bottom edge, lift it to modern's 40
         if (ChattingConfig.INSTANCE.getModEnabled()) GlStateManager.translatef(0.0F, -12.0F, 0.0F);
-        chatting$posed = ChatWindowHud.isActive();
-        if (!chatting$posed) return;
-        // the gui has translated chat down by scaledHeight - 48, plus our lift above
-        float guiY = minecraft.getWindow().getGuiScaledHeight() - 60;
-        float scale = ChatWindowHud.chatScale();
-        GlStateManager.translatef(0.0F, -guiY, 0.0F);
-        GlStateManager.translatef(ChatWindowHud.chatTranslateX(), ChatWindowHud.chatTranslateY(), 0.0F);
-        if (scale != 1f) GlStateManager.scalef(scale, scale, 1.0F);
-        GlStateManager.translatef(-ChatWindowHud.anchorLeft(), -ChatWindowHud.anchorTop(), 0.0F);
-        GlStateManager.translatef(0.0F, guiY, 0.0F);
-    }
-
-    @Inject(method = "render", at = @At("RETURN"))
-    private void chatting$endChatWindow(int ticks, CallbackInfo ci) {
+        if (ChatWindowHud.isActive()) {
+            // the gui has translated chat down by scaledHeight - 48, plus our lift above
+            float guiY = minecraft.getWindow().getGuiScaledHeight() - 60;
+            float scale = ChatWindowHud.chatScale();
+            GlStateManager.translatef(0.0F, -guiY, 0.0F);
+            GlStateManager.translatef(ChatWindowHud.chatTranslateX(), ChatWindowHud.chatTranslateY(), 0.0F);
+            if (scale != 1f) GlStateManager.scalef(scale, scale, 1.0F);
+            GlStateManager.translatef(-ChatWindowHud.anchorLeft(), -ChatWindowHud.anchorTop(), 0.0F);
+            GlStateManager.translatef(0.0F, guiY, 0.0F);
+        }
+        original.call(ticks);
         chatting$restorePreview();
-        chatting$posed = false;
         GlStateManager.popMatrix();
     }
 
-    @Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/platform/GlStateManager;pushMatrix()V", ordinal = 0, shift = At.Shift.AFTER))
+    @Inject(method = "render", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/platform/GlStateManager;pushMatrix()V", ordinal = 0, shift = At.Shift.AFTER))
     private void chatting$translateNewMessage(int ticks, CallbackInfo ci) {
         GlStateManager.translatef(0f, SmoothChat.INSTANCE.translateY(hasNewMessagesSinceScroll), 0f);
     }
@@ -584,7 +529,7 @@ public class ChatComponentMixin implements ChatComponentHook {
     }
 
     @ModifyVariable(method = "getMessageAt", at = @At(value = "STORE", ordinal = 0), index = 11)
-    private int chatting$skipHeadInHitTest(int textX, @Local ChatMessage line) {
+    private int chatting$skipHeadInHitTest(int textX, @Local GuiMessage line) {
         int offset = chatting$headOffset(line);
         return offset == 0 ? textX : textX + offset - 1;
     }
@@ -600,8 +545,8 @@ public class ChatComponentMixin implements ChatComponentHook {
     @Unique
     private int chatting$drawHead(GuiGraphics graphics, GuiMessage.Line line, int x, int y, int alpha) {
         if (!ChattingConfig.INSTANCE.getShowChatHeads()) return x;
-        PlayerInfo info = ((ChatLineHook) (Object) line).chatting$getPlayerInfo();
-        boolean hidden = ((ChatLineHook) (Object) line).chatting$isHeadHidden();
+        PlayerInfo info = line.chatting$getPlayerInfo();
+        boolean hidden = line.chatting$isHeadHidden();
         if (ChatHeads.INSTANCE.shouldDrawHead(info, hidden)) {
             ChatHeads.INSTANCE.draw(graphics, info, x, y, alpha);
         }
@@ -621,15 +566,14 @@ public class ChatComponentMixin implements ChatComponentHook {
         }
         int chatBottom = RoundedChat.chatBottom(graphics.guiHeight());
         // render loop iterates bottom to top so the top line comes from the precomputed visible line count
-        int index = (chatBottom - y2) / ((ChatComponentAccessor) (Object) this).chatting$getLineHeight();
+        int index = (chatBottom - y2) / ((ChatComponent) (Object) this).getLineHeight();
         boolean top = index == chatting$visibleLines - 1;
         boolean bottom = y2 == chatBottom;
-        chatting$sawLineFill = true;
         RoundedChat.fill((a, b, c, d, e) -> original.call(graphics, a, b, c, d, e), RoundedChat.scaler(graphics.pose()), x1, y1, x2, y2, color, top, bottom);
     }
 
-    // identity rather than indexOf because indexOf collapses duplicate messages
     @Unique
+    @SuppressWarnings("ReferenceEquality") // identity rather than indexOf because indexOf collapses duplicate messages
     private boolean chatting$highlighted(GuiMessage.Line line) {
         ChatComponent self = (ChatComponent) (Object) this;
         int start = ChatHover.scrollPos();
@@ -687,10 +631,10 @@ public class ChatComponentMixin implements ChatComponentHook {
     }
     *///?} elif = 1.8.9 {
     /*@Unique
-    private float chatting$drawHead(ChatMessage line, float x, float y, int alpha) {
+    private float chatting$drawHead(GuiMessage line, float x, float y, int alpha) {
         if (!ChattingConfig.INSTANCE.getShowChatHeads()) return x;
-        PlayerInfo info = ((ChatLineHook) line).chatting$getPlayerInfo();
-        boolean hidden = ((ChatLineHook) line).chatting$isHeadHidden();
+        PlayerInfo info = line.chatting$getPlayerInfo();
+        boolean hidden = line.chatting$isHeadHidden();
         if (ChatHeads.INSTANCE.shouldDrawHead(info, hidden)) {
             ChatHeads.INSTANCE.draw(new GuiGraphics(), info, (int) x, (int) y, alpha);
             // heads leave blending off
@@ -700,18 +644,14 @@ public class ChatComponentMixin implements ChatComponentHook {
     }
 
     @Unique
-    private static int chatting$headOffset(ChatMessage line) {
+    private static int chatting$headOffset(GuiMessage line) {
         if (!ChattingConfig.INSTANCE.getShowChatHeads()) return 0;
-        return ChatHeads.INSTANCE.shouldOffset(((ChatLineHook) line).chatting$getPlayerInfo()) ? 10 : 0;
+        return ChatHeads.INSTANCE.shouldOffset(line.chatting$getPlayerInfo()) ? 10 : 0;
     }
 
-    @ModifyArgs(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/ChatComponent;fill(IIIII)V", ordinal = 0))
-    private void chatting$hoverBackground(Args args, int ticks) {
-        int vanillaColor = args.get(4);
-        int left = args.get(0);
-        int top = args.get(1);
-        int right = (int) args.get(2) + chatting$buttonBackgroundWidth();
-        int bottom = args.get(3);
+    @WrapOperation(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/ChatComponent;fill(IIIII)V", ordinal = 0))
+    private void chatting$inline$hoverBackground(int left, int top, int right, int bottom, int vanillaColor, Operation<Void> original, int ticks) {
+        right += chatting$buttonBackgroundWidth();
         int color = ChatBackground.tintLine(vanillaColor, -bottom / 9 + ChatHover.scrollPos());
         if (minecraft.screen instanceof ChatScreen && chatting$highlighted(bottom)) {
             color = ChattingConfig.INSTANCE.getHoveredChatBackgroundColor().getArgb();
@@ -720,8 +660,8 @@ public class ChatComponentMixin implements ChatComponentHook {
         int lineIndex = -bottom / 9;
         int[] bounds = rounded ? chatting$roundedBounds(ticks) : null;
         RoundedChat.fill(GuiElement::fill, RoundedChat.scaler(new PoseStack()), left, top, right, bottom, color, rounded && lineIndex == bounds[1], rounded && lineIndex == bounds[0]);
-        args.set(2, right);
-        args.set(4, vanillaColor & 0x00FFFFFF);
+        // vanilla's fill still runs for other mods, but transparent so only the rounded fill shows
+        original.call(left, top, right, bottom, vanillaColor & 0x00FFFFFF);
     }
 
     // replicates the render loop's per line visibility gate to find the first and last lines whose background fill will run
@@ -735,7 +675,7 @@ public class ChatComponentMixin implements ChatComponentHook {
         float opacity = minecraft.options.chatOpacity * 0.9F + 0.1F;
 
         for (int lineIndex = 0; lineIndex < visibleLines; lineIndex++) {
-            ChatMessage line = trimmedMessages.get(lineIndex + chatScrollbarPos);
+            GuiMessage line = trimmedMessages.get(lineIndex + chatScrollbarPos);
             int age = ticks - line.getTimeOfCreation() + chatting$fadeOffset();
             if (age >= 200 && !keepMessagesVisible) continue;
 
@@ -767,9 +707,9 @@ public class ChatComponentMixin implements ChatComponentHook {
     }
 
     @WrapOperation(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Font;drawWithShadow(Ljava/lang/String;FFI)I"))
-    private int chatting$renderLine(Font font, String text, float x, float y, int color, Operation<Integer> original, @Local ChatMessage line) {
+    private int chatting$renderLine(Font font, String text, float x, float y, int color, Operation<Integer> original, @Local GuiMessage line) {
         color = SmoothChat.INSTANCE.fadeColor(line, color);
-        if (((ChatLineHook) line).chatting$isOwn()) color = OwnMessages.textColor(color);
+        if (line.chatting$isOwn()) color = OwnMessages.textColor(color);
         float dx = chatting$drawHead(line, x, y, color >>> 24);
         Chatting.noShadowPass = ChattingConfig.INSTANCE.getTextRenderType() == 0;
         try {

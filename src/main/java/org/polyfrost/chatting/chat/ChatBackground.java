@@ -7,16 +7,13 @@ import org.polyfrost.chatting.Chatting;
 import org.polyfrost.chatting.config.ChattingConfig;
 import org.polyfrost.chatting.hook.ChatLineHook;
 import org.polyfrost.chatting.hud.ChatWindowHud;
-import org.polyfrost.chatting.mixin.ChatComponentAccessor;
 
 import java.util.List;
 
 //? if >=26 {
 import net.minecraft.client.multiplayer.chat.GuiMessage;
-//?} elif > 1.8.9 {
+//?} else {
 /*import net.minecraft.client.GuiMessage;
-*///?} else {
-/*import net.minecraft.client.gui.ChatMessage;
 *///?}
 
 public final class ChatBackground {
@@ -38,15 +35,15 @@ public final class ChatBackground {
                 : ChattingConfig.INSTANCE.getUnfocusedChatBackgroundColor()).getArgb());
     }
 
-    public static int tint(int color, @Nullable Object line) {
-        if (line != null && ChattingConfig.INSTANCE.getHighlightOwnMessages() && ChattingConfig.INSTANCE.getOwnMessageBackground() && ((ChatLineHook) line).chatting$isOwn()) return scale(color, ChattingConfig.INSTANCE.getOwnMessageColor().getArgb());
+    public static int tint(int color, @Nullable ChatLineHook line) {
+        if (line != null && ChattingConfig.INSTANCE.getHighlightOwnMessages() && ChattingConfig.INSTANCE.getOwnMessageBackground() && line.chatting$isOwn()) return scale(color, ChattingConfig.INSTANCE.getOwnMessageColor().getArgb());
         return tint(color);
     }
 
     public static int tintLine(int color, int index) {
         if (!ChattingConfig.INSTANCE.getHighlightOwnMessages()) return tint(color);
-        //~ if =1.8.9 'GuiMessage.Line' -> 'ChatMessage'
-        List<GuiMessage.Line> lines = ((ChatComponentAccessor) chat()).chatting$getTrimmedMessages();
+        //~ if =1.8.9 'GuiMessage.Line' -> 'GuiMessage'
+        List<GuiMessage.Line> lines = chat().trimmedMessages;
         if (index < 0 || index >= lines.size()) return tint(color);
         return tint(color, lines.get(index));
     }

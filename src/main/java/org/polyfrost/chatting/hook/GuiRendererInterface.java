@@ -4,11 +4,18 @@ package org.polyfrost.chatting.hook;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 
+// GuiRendererMixin implements it, these bodies only exist for the class tweaker's injected interface
 public interface GuiRendererInterface {
-    void chatting$render(GpuBufferSlice fogBuffer, RenderTarget renderTarget);
+    default void chatting$render(GpuBufferSlice fogBuffer, RenderTarget renderTarget) {
+        throw new UnsupportedOperationException();
+    }
 
-    Object chatting$getRenderState();
+    default Object chatting$getRenderState() {
+        throw new UnsupportedOperationException();
+    }
 
-    void chatting$setRenderState(Object renderState);
+    default void chatting$setRenderState(Object renderState) {
+        throw new UnsupportedOperationException();
+    }
 }
 //?}
