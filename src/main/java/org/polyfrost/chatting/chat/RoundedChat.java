@@ -60,12 +60,12 @@ public final class RoundedChat {
 
     // emitted strips are disjoint so translucent colors blend exactly once per pixel
     public static void fill(FillSink sink, PoseScaler poser, int x1, int y1, int x2, int y2, int color,
-                            boolean roundTop, boolean roundBottom) {
+            boolean roundTop, boolean roundBottom) {
         fill(sink, poser, x1, y1, x2, y2, color, enabled() ? Math.round(ChattingConfig.INSTANCE.getChatCornerRadius()) : 0, roundTop, roundBottom);
     }
 
     public static void fill(FillSink sink, PoseScaler poser, int x1, int y1, int x2, int y2, int color,
-                            int cornerRadius, boolean roundTop, boolean roundBottom) {
+            int cornerRadius, boolean roundTop, boolean roundBottom) {
         int w = x2 - x1, h = y2 - y1;
         if ((!roundTop && !roundBottom) || w <= 0 || h <= 0) {
             sink.fill(x1, y1, x2, y2, color);
@@ -81,19 +81,19 @@ public final class RoundedChat {
     }
 
     private static void emitStrips(FillSink sink, int x1, int y1, int x2, int y2, int color,
-                                   boolean roundTop, boolean roundBottom, int radius) {
+            boolean roundTop, boolean roundBottom, int radius) {
         int sx1 = x1 * SUBPIXELS, sy1 = y1 * SUBPIXELS, sx2 = x2 * SUBPIXELS, sy2 = y2 * SUBPIXELS;
         int r = radius * SUBPIXELS;
         int topR = roundTop ? r : 0, botR = roundBottom ? r : 0;
         if (sy1 + topR < sy2 - botR) sink.fill(sx1, sy1 + topR, sx2, sy2 - botR, color);
-        for (int i = 0; i < topR; ) {
+        for (int i = 0; i < topR;) {
             int inset = inset(i, r);
             int j = i + 1;
             while (j < topR && inset(j, r) == inset) j++;
             sink.fill(sx1 + inset, sy1 + i, sx2 - inset, sy1 + j, color);
             i = j;
         }
-        for (int i = 0; i < botR; ) {
+        for (int i = 0; i < botR;) {
             int inset = inset(i, r);
             int j = i + 1;
             while (j < botR && inset(j, r) == inset) j++;
