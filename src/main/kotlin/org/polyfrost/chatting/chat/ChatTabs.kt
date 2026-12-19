@@ -3,13 +3,12 @@ package org.polyfrost.chatting.chat
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
-import com.google.gson.JsonParser
 import com.google.gson.JsonPrimitive
 import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
+import org.apache.logging.log4j.LogManager
 import org.polyfrost.chatting.config.ChattingConfig
-import org.polyfrost.chatting.hook.ChatComponentHook
 import kotlin.io.path.createDirectories
 import kotlin.io.path.exists
 import kotlin.io.path.readText
@@ -17,6 +16,7 @@ import kotlin.io.path.writeText
 
 object ChatTabs {
     private val GSON = GsonBuilder().setPrettyPrinting().create()
+    private val LOGGER = LogManager.getLogger("Chatting")
 
     val tabs = arrayListOf<ChatTab>()
     val currentTabs = arrayListOf<ChatTab>()
@@ -65,7 +65,7 @@ object ChatTabs {
         //?} else {
         /*val chat = Minecraft.getInstance().gui?.chat ?: return
         *///?}
-        (chat as? ChatComponentHook)?.`chatting$refresh`()
+        chat.`chatting$refresh`()
     }
 
     fun applyPrefix(message: String): String {
@@ -94,8 +94,8 @@ object ChatTabs {
                 if (chatTab.enabled) tabs.add(chatTab)
             }
         } catch (e: Throwable) {
-            e.printStackTrace()
-            runCatching { tabFile.writeText("") }
+            LOGGER.error("Failed to read chat tabs, resetting them", e)
+            val _ = runCatching { tabFile.writeText("") }
             generateNewFile()
         }
     }
@@ -137,9 +137,12 @@ object ChatTabs {
                 }
             }
             if (detected) {
-                json.add("regex", JsonArray().apply {
-                    add(JsonPrimitive("^(?<type>§dTo|§dFrom) (?<prefix>.+): §r(?<message>.*)(?:§r)?\$"))
-                })
+                json.add(
+                    "regex",
+                    JsonArray().apply {
+                        add(JsonPrimitive("^(?<type>§dTo|§dFrom) (?<prefix>.+): §r(?<message>.*)(?:§r)?\$"))
+                    }
+                )
                 json.remove("unformatted")
                 json.addProperty("unformatted", false)
             }
@@ -158,9 +161,12 @@ object ChatTabs {
                 }
             }
             if (detected) {
-                json.add("contains", JsonArray().apply {
-                    add(JsonPrimitive("§r§ehas invited you to join their party!"))
-                })
+                json.add(
+                    "contains",
+                    JsonArray().apply {
+                        add(JsonPrimitive("§r§ehas invited you to join their party!"))
+                    }
+                )
             }
         }
     }
@@ -257,8 +263,7 @@ object ChatTabs {
         tabs.add(guild)
         tabs.add(pm)
         val jsonArray = JsonArray()
-        //~ if =1.8.9 'JsonParser.parseString(' -> 'JsonParser().parse('
-        listOf(all, party, guild, pm).forEach { jsonArray.add(JsonParser.parseString(GSON.toJson(it)).asJsonObject) }
+        listOf(all, party, guild, pm).forEach { jsonArray.add(GSON.toJsonTree(it)) }
         return jsonArray
     }
 }

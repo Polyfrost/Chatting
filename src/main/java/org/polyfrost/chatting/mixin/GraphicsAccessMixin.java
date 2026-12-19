@@ -22,10 +22,9 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 //?}
 
 @Mixin(targets = {
-    "net.minecraft.client.gui.components.ChatComponent$DrawingFocusedGraphicsAccess",
-    "net.minecraft.client.gui.components.ChatComponent$DrawingBackgroundGraphicsAccess"
+        "net.minecraft.client.gui.components.ChatComponent$DrawingFocusedGraphicsAccess",
+        "net.minecraft.client.gui.components.ChatComponent$DrawingBackgroundGraphicsAccess"
 })
-//?}
 public class GraphicsAccessMixin {
 
     //? if >=1.21.11 <26 {
@@ -77,9 +76,12 @@ public class GraphicsAccessMixin {
     *///?}
 
     //? if >=26 {
-    @Unique private GuiGraphicsExtractor chatting$graphics;
-    @Unique private boolean chatting$shift;
-    @Unique private FormattedCharSequence chatting$lineSeq;
+    @Unique
+    private GuiGraphicsExtractor chatting$graphics;
+    @Unique
+    private boolean chatting$shift;
+    @Unique
+    private FormattedCharSequence chatting$lineSeq;
 
     @Inject(method = "<init>", at = @At("TAIL"))
     private void chatting$captureGraphics(CallbackInfo ci, @Local(argsOnly = true) GuiGraphicsExtractor graphics) {
@@ -106,21 +108,22 @@ public class GraphicsAccessMixin {
     }
 
     @ModifyArg(
-        method = "handleMessage",
-        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/ActiveTextCollector;accept(Lnet/minecraft/client/gui/TextAlignment;IILnet/minecraft/client/gui/ActiveTextCollector$Parameters;Lnet/minecraft/util/FormattedCharSequence;)V"),
-        index = 1
+            method = "handleMessage",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/ActiveTextCollector;accept(Lnet/minecraft/client/gui/TextAlignment;IILnet/minecraft/client/gui/ActiveTextCollector$Parameters;Lnet/minecraft/util/FormattedCharSequence;)V"),
+            index = 1
     )
     private int chatting$shiftText(int x) {
         return chatting$shift ? x + 10 : x;
     }
 
     @ModifyArg(
-        method = "handleMessage",
-        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/ActiveTextCollector$Parameters;withOpacity(F)Lnet/minecraft/client/gui/ActiveTextCollector$Parameters;"),
-        index = 0
+            method = "handleMessage",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/ActiveTextCollector$Parameters;withOpacity(F)Lnet/minecraft/client/gui/ActiveTextCollector$Parameters;"),
+            index = 0
     )
     private float chatting$fade(float opacity) {
         return SmoothChat.INSTANCE.fade(chatting$lineSeq, opacity);
     }
     //?}
 }
+//?}

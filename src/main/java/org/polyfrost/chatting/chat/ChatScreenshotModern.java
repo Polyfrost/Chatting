@@ -58,7 +58,7 @@ public final class ChatScreenshotModern {
     //? if >=1.21.6 {
     private static void chatting$flush(Minecraft mc, Object renderState, RenderTarget rt) {
         GuiRenderer guiRenderer = mc.gameRenderer.guiRenderer;
-        GuiRendererInterface gri = (GuiRendererInterface) (Object) guiRenderer;
+        GuiRendererInterface gri = guiRenderer;
         Object saved = gri.chatting$getRenderState();
         gri.chatting$setRenderState(renderState);
         gri.chatting$render(mc.gameRenderer.fogRenderer.getBuffer(FogRenderer.FogMode.NONE), rt);
@@ -162,7 +162,7 @@ public final class ChatScreenshotModern {
         /*int px = tex.getFormat().pixelSize();
         *///?}
         GpuDevice device = RenderSystem.getDevice();
-        GpuBuffer buffer = device.createBuffer(null, GpuBuffer.USAGE_COPY_DST | GpuBuffer.USAGE_MAP_READ, i * j * px);
+        GpuBuffer buffer = device.createBuffer(null, GpuBuffer.USAGE_COPY_DST | GpuBuffer.USAGE_MAP_READ, (long) i * j * px);
         CommandEncoder encoder = device.createCommandEncoder();
         //? if >=26.4 {
         encoder.copyTextureToBuffer(tex, buffer, 0, 0);

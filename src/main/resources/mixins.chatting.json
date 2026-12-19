@@ -2,18 +2,11 @@
   "required": true,
   "minVersion": "0.8",
   "package": "org.polyfrost.chatting.mixin",
-  "compatibilityLevel": "JAVA_21",
+  "compatibilityLevel": "${java}",
   "refmap": "mixins.chatting.refmap.json",
-  "plugin": "org.polyfrost.chatting.mixin.ChattingMixinPlugin",
+  "plugin": "com.moulberry.mixinconstraints.ConstraintsMixinPlugin",
   "injectors": {
     "defaultRequire": 1,
     "maxShiftBy": 5
-  },
-  "client": [
-    "ChatComponentAccessor",
-    "ChatComponentMixin",
-    "ChatScreenMixin",
-    "GuiMessageLineMixin",
-    "MouseHandlerMixin"
-  ]
+  }
 }

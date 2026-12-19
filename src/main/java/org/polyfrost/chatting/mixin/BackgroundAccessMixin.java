@@ -18,7 +18,8 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 public class BackgroundAccessMixin {
 
     // a fresh DrawingBackgroundGraphicsAccess is constructed per render pass so no reset is needed
-    @Unique private boolean chatting$sawLineFill;
+    @Unique
+    private boolean chatting$sawLineFill;
 
     //~ if <26 'GuiGraphicsExtractor' -> 'GuiGraphics'
     @WrapOperation(method = "fill", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;fill(IIIII)V"))
@@ -31,11 +32,7 @@ public class BackgroundAccessMixin {
         if (chatting$lineFill) chatting$sawLineFill = true;
         int chatting$c = chatting$lineFill ? ChatBackground.tint(color) : color;
         RoundedChat.fill((a, b, c, d, e) -> original.call(graphics, a, b, c, d, e), RoundedChat.scaler(graphics.pose()),
-            x1, y1, x2, y2, chatting$c, chatting$top, chatting$bottom);
+                x1, y1, x2, y2, chatting$c, chatting$top, chatting$bottom);
     }
 }
 //?}
-//? if <1.21.11 {
-/*public class BackgroundAccessMixin {
-}
-*///?}

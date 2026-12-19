@@ -43,11 +43,11 @@ object ChatImpressiveAnimationCompat {
             if (suppress) {
                 if (savedValue == null) savedValue = field.getBoolean(config)
                 field.setBoolean(config, false)
-            } else if (savedValue != null) {
-                field.setBoolean(config, savedValue!!)
+            } else {
+                savedValue?.let { field.setBoolean(config, it) }
                 savedValue = null
             }
-        } catch (e: Throwable) {
+        } catch (_: Throwable) {
             return
         }
 

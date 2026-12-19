@@ -4,7 +4,6 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.ChatScreen
 import net.minecraft.network.chat.Component
 import org.polyfrost.chatting.config.ChattingConfig
-import org.polyfrost.chatting.hook.ChatComponentHook
 
 object ChatSearch {
 
@@ -14,12 +13,12 @@ object ChatSearch {
     var query = ""
         private set
 
-    fun shouldFilter(): Boolean = ChattingConfig.chatSearch && enabled && query.isNotBlank()
-            //? if >=26.2 {
-            && Minecraft.getInstance().gui.screen() is ChatScreen
-            //?} else {
-            /*&& Minecraft.getInstance().screen is ChatScreen
-            *///?}
+    fun shouldFilter(): Boolean = ChattingConfig.chatSearch && enabled && query.isNotBlank() &&
+        //? if >=26.2 {
+        Minecraft.getInstance().gui.screen() is ChatScreen
+        //?} else {
+        /*Minecraft.getInstance().screen is ChatScreen
+        *///?}
 
     fun matches(message: Component): Boolean =
         message.string.lowercase().contains(query.lowercase())
@@ -49,6 +48,6 @@ object ChatSearch {
         //?} else {
         /*val chat = Minecraft.getInstance().gui?.chat ?: return
         *///?}
-        (chat as? ChatComponentHook)?.`chatting$refresh`()
+        chat.`chatting$refresh`()
     }
 }

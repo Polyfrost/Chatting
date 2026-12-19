@@ -17,6 +17,7 @@ import org.polyfrost.oneconfig.utils.v1.ClipboardHelper;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
@@ -271,12 +272,11 @@ public final class ChatScreenshot {
     }
 
     private static File uniqueFile(File dir) {
-        String stamp = LocalDateTime.now()
+        String stamp = LocalDateTime.now(ZoneId.systemDefault())
                 .format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HH.mm.ss"));
-        int i = 1;
-        File file;
-        while ((file = new File(dir, stamp + (i == 1 ? "" : "_" + i) + ".png")).exists()) {
-            i++;
+        File file = new File(dir, stamp + ".png");
+        for (int i = 2; file.exists(); i++) {
+            file = new File(dir, stamp + "_" + i + ".png");
         }
         return file;
     }
@@ -291,11 +291,11 @@ public final class ChatScreenshot {
 }
 //?} else {
 /*import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.ChatMessage;
+import net.minecraft.client.GuiMessage;
 import net.minecraft.client.multiplayer.PlayerInfo;
-import net.minecraft.client.render.pipeline.RenderTarget;
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import net.minecraft.client.render.platform.GLX;
-import net.minecraft.client.render.platform.GlStateManager;
+import com.mojang.blaze3d.platform.GlStateManager;
 import net.minecraft.client.render.texture.TextureUtil;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.BufferUtils;
@@ -311,6 +311,7 @@ import java.awt.image.BufferedImage;
 import java.io.File;
 import java.nio.IntBuffer;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
@@ -353,11 +354,11 @@ public final class ChatScreenshot {
         return ((int) ((mc.options.chatOpacity * 0.9F + 0.1F) * 127.5F)) << 24;
     }
 
-    public static void copyText(List<ChatMessage> lines, Component fullMessage) {
+    public static void copyText(List<GuiMessage> lines, Component fullMessage) {
         copyText(lines, fullMessage, false);
     }
 
-    public static void copyText(List<ChatMessage> lines, Component fullMessage, boolean keepFormatting) {
+    public static void copyText(List<GuiMessage> lines, Component fullMessage, boolean keepFormatting) {
         if (fullMessage == null && lines.isEmpty()) {
             notifyError("Could not find chat message.");
             return;
@@ -374,42 +375,42 @@ public final class ChatScreenshot {
         notifySuccess("Copied to clipboard", text);
     }
 
-    private static String collectFormatted(List<ChatMessage> lines) {
+    private static String collectFormatted(List<GuiMessage> lines) {
         StringBuilder sb = new StringBuilder();
-        for (ChatMessage line : lines) {
-            sb.append(LegacyText.INSTANCE.toFormatted(line.getText()));
+        for (GuiMessage line : lines) {
+            sb.append(LegacyText.INSTANCE.toFormatted(line.content()));
         }
         return sb.toString();
     }
 
-    private static String collect(List<ChatMessage> lines) {
+    private static String collect(List<GuiMessage> lines) {
         StringBuilder sb = new StringBuilder();
-        for (ChatMessage line : lines) {
-            sb.append(line.getText().getString());
+        for (GuiMessage line : lines) {
+            sb.append(line.content().getString());
         }
         return sb.toString();
     }
 
-    static PlayerInfo headToDraw(ChatMessage content) {
+    static PlayerInfo headToDraw(GuiMessage content) {
         if (!ChattingConfig.INSTANCE.getShowChatHeads()) return null;
         PlayerInfo info = ChatHeads.INSTANCE.lookup(content);
         return ChatHeads.INSTANCE.shouldDrawHead(info, ChatHeads.INSTANCE.isHidden(content)) ? info : null;
     }
 
-    static int headOffset(ChatMessage content) {
+    static int headOffset(GuiMessage content) {
         if (!ChattingConfig.INSTANCE.getShowChatHeads()) return 0;
         return ChatHeads.INSTANCE.shouldOffset(ChatHeads.INSTANCE.lookup(content)) ? 10 : 0;
     }
 
-    public static void copyImage(List<ChatMessage> lines) {
+    public static void copyImage(List<GuiMessage> lines) {
         Minecraft mc = Minecraft.getInstance();
         if (lines.isEmpty()) {
             notifyError("Chat window is empty.");
             return;
         }
         int width = 0;
-        for (ChatMessage line : lines) {
-            width = Math.max(width, headOffset(line) + mc.font.width(line.getText().getFormattedString()));
+        for (GuiMessage line : lines) {
+            width = Math.max(width, headOffset(line) + mc.font.width(line.content().getFormattedString()));
         }
         if (width <= 0) {
             notifyError("Chat window is empty.");
@@ -430,7 +431,7 @@ public final class ChatScreenshot {
         capture(mc, lines, width, height, scale, style);
     }
 
-    private static void capture(Minecraft mc, List<ChatMessage> lines, int width, int height, int scale, ScreenshotStyle style) {
+    private static void capture(Minecraft mc, List<GuiMessage> lines, int width, int height, int scale, ScreenshotStyle style) {
         RenderTarget rt = new RenderTarget(width * scale, height * scale, false);
         try {
             rt.setClearColor(0f, 0f, 0f, 0f);
@@ -449,14 +450,14 @@ public final class ChatScreenshot {
             }
             int m = style.border() ? 1 : 0;
             int y = m;
-            for (ChatMessage line : lines) {
+            for (GuiMessage line : lines) {
                 PlayerInfo info = headToDraw(line);
                 if (info != null) {
                     ChatHeads.INSTANCE.draw(graphics, info, m, y, 255);
                 }
                 GlStateManager.enableBlend();
                 int hx = headOffset(line) + m;
-                String text = line.getText().getFormattedString();
+                String text = line.content().getFormattedString();
                 if (style.border()) {
                     String bl = blackOut(text);
                     for (int[] o : OUTLINE) {
@@ -473,7 +474,7 @@ public final class ChatScreenshot {
         } finally {
             rt.destroyBuffers();
             mc.gameRenderer.setupGuiState();
-            mc.getRenderTarget().bindWrite(true);
+            mc.getMainRenderTarget().bindWrite(true);
         }
     }
 
@@ -526,12 +527,11 @@ public final class ChatScreenshot {
     }
 
     private static File uniqueFile(File dir) {
-        String stamp = LocalDateTime.now()
+        String stamp = LocalDateTime.now(ZoneId.systemDefault())
                 .format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HH.mm.ss"));
-        int i = 1;
-        File file;
-        while ((file = new File(dir, stamp + (i == 1 ? "" : "_" + i) + ".png")).exists()) {
-            i++;
+        File file = new File(dir, stamp + ".png");
+        for (int i = 2; file.exists(); i++) {
+            file = new File(dir, stamp + "_" + i + ".png");
         }
         return file;
     }

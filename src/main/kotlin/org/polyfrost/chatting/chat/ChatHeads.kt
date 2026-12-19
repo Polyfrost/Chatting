@@ -5,7 +5,7 @@ import net.minecraft.network.chat.Component
 //? if > 1.8.9 {
 import net.minecraft.util.FormattedCharSequence
 //?} else {
-/*import net.minecraft.client.gui.ChatMessage as FormattedCharSequence
+/*import net.minecraft.client.GuiMessage as FormattedCharSequence
 *///?}
 import org.polyfrost.chatting.config.ChattingConfig
 import org.polyfrost.oneconfig.utils.v1.dsl.mc
@@ -157,7 +157,7 @@ object ChatHeads {
         profile.id == info.profile.id ||
             (profile.name.isNotEmpty() && profile.name.equals(info.profile.name, ignoreCase = true))
     //?} else {
-    /*@Suppress("UNUSED_PARAMETER")
+    /*@Suppress("UNUSED_PARAMETER") // keeps the shared signature; without object components there is no server head
     fun hasServerHeadFor(component: Component, info: PlayerInfo): Boolean = false
     *///?}
 

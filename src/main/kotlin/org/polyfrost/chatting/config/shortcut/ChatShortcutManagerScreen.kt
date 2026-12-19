@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalOneConfigUiApi::class, ExperimentalDesignUiApi::class)
 
 package org.polyfrost.chatting.config.shortcut
 
@@ -26,39 +26,40 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.polyfrost.chatting.chat.ChatShortcuts
 import org.polyfrost.chatting.config.ChattingConfig
-import org.polyfrost.oneconfig.api.notifications.v1.NotificationType
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.CenteredPanel
+import org.polyfrost.design.ui.components.CenteredPanelSurface
+import org.polyfrost.design.ui.components.ConfirmDialog
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.EmptyState
+import org.polyfrost.design.ui.components.EscapeCloses
+import org.polyfrost.design.ui.components.IconButton
+import org.polyfrost.design.ui.components.LabeledField
+import org.polyfrost.design.ui.components.MasterDetailLayout
+import org.polyfrost.design.ui.components.MenuAction
+import org.polyfrost.design.ui.components.MenuSeparator
+import org.polyfrost.design.ui.components.PanelHeader
+import org.polyfrost.design.ui.components.ScrollContainer
+import org.polyfrost.design.ui.components.SectionHeader
+import org.polyfrost.design.ui.components.SelectionDefaults
+import org.polyfrost.design.ui.components.StatusMessage
+import org.polyfrost.design.ui.components.StatusText
+import org.polyfrost.design.ui.components.StatusTone
+import org.polyfrost.design.ui.components.SurfaceKind
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.components.TextField
+import org.polyfrost.design.ui.components.contextMenu
+import org.polyfrost.design.ui.components.rememberStatusMessage
+import org.polyfrost.design.ui.components.selectableRow
+import org.polyfrost.design.ui.components.themedSurface
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.api.ui.v1.OneConfigUI
-import org.polyfrost.oneconfig.api.ui.v1.components.CenteredPanel
-import org.polyfrost.oneconfig.api.ui.v1.components.CenteredPanelSurface
-import org.polyfrost.oneconfig.api.ui.v1.components.ConfirmDialog
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.EmptyState
-import org.polyfrost.oneconfig.api.ui.v1.components.EscapeCloses
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButton
-import org.polyfrost.oneconfig.api.ui.v1.components.LabeledField
-import org.polyfrost.oneconfig.api.ui.v1.components.MasterDetailLayout
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuAction
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuSeparator
-import org.polyfrost.oneconfig.api.ui.v1.components.PanelHeader
-import org.polyfrost.oneconfig.api.ui.v1.components.ScrollContainer
-import org.polyfrost.oneconfig.api.ui.v1.components.SectionHeader
-import org.polyfrost.oneconfig.api.ui.v1.components.SelectionDefaults
-import org.polyfrost.oneconfig.api.ui.v1.components.StatusMessage
-import org.polyfrost.oneconfig.api.ui.v1.components.StatusText
-import org.polyfrost.oneconfig.api.ui.v1.components.SurfaceKind
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.components.TextField
-import org.polyfrost.oneconfig.api.ui.v1.components.contextMenu
-import org.polyfrost.oneconfig.api.ui.v1.components.rememberStatusMessage
-import org.polyfrost.oneconfig.api.ui.v1.components.selectableRow
-import org.polyfrost.oneconfig.api.ui.v1.components.themedSurface
 import org.polyfrost.oneconfig.api.ui.v1.page.OneConfigDestination
 import org.polyfrost.oneconfig.api.ui.v1.page.OneConfigPages
 import org.polyfrost.oneconfig.api.ui.v1.platform.OneConfigComposeScreen
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
 
 private val PANEL_WIDTH = 980.dp
 private val PANEL_MAX_HEIGHT = 640.dp
@@ -71,7 +72,7 @@ class ChatShortcutManagerScreen : OneConfigComposeScreen() {
 
     override fun init() {
         ChatShortcuts.initialize()
-        OneConfigTheme.ensureLoaded()
+        PolyTheme.ensureLoaded()
         super.init()
     }
 
@@ -104,7 +105,7 @@ private data class ShortcutEditorState(
 
 @Composable
 private fun ShortcutManagerContent(onClose: () -> Unit) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     var revision by remember { mutableIntStateOf(0) }
     var editor by remember { mutableStateOf<ShortcutEditorState?>(null) }
     var pendingOverwrite by remember { mutableStateOf<ShortcutEditorState?>(null) }
@@ -148,7 +149,7 @@ private fun ShortcutManagerContent(onClose: () -> Unit) {
         val alias = state.alias.trim()
         val replacement = state.replacement.trim()
         if (alias.isBlank() || replacement.isBlank()) {
-            status.show("Alias and replacement are required.", NotificationType.ERROR)
+            status.show("Alias and replacement are required.", StatusTone.Danger)
             return
         }
 
@@ -171,7 +172,7 @@ private fun ShortcutManagerContent(onClose: () -> Unit) {
         )
         editor = saved
         pendingOverwrite = null
-        status.show("Saved \"$alias\".", NotificationType.SUCCESS)
+        status.show("Saved \"$alias\".", StatusTone.Success)
         refresh()
     }
 
@@ -207,8 +208,14 @@ private fun ShortcutManagerContent(onClose: () -> Unit) {
                     ShortcutEditor(
                         state = editor,
                         status = status,
-                        onChange = { editor = it; status.clear() },
-                        onReset = { editor = it.reset(); status.clear() },
+                        onChange = {
+                            editor = it
+                            status.clear()
+                        },
+                        onReset = {
+                            editor = it.reset()
+                            status.clear()
+                        },
                         onSave = ::saveShortcut,
                         modifier = Modifier.fillMaxSize(),
                     )
@@ -240,7 +247,7 @@ private fun ShortcutList(
     onDelete: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     Column(
         modifier = modifier
             .themedSurface(SurfaceKind.Card)
@@ -281,7 +288,7 @@ private fun ShortcutRow(
     onEdit: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -302,7 +309,7 @@ private fun ShortcutRow(
                 "/" + shortcut.first,
                 Modifier.fillMaxWidth(),
                 color = SelectionDefaults.itemContentColor(selected),
-                style = OneConfigTheme.typography.label,
+                style = PolyTheme.typography.label,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -310,7 +317,7 @@ private fun ShortcutRow(
                 "/" + shortcut.second,
                 Modifier.fillMaxWidth(),
                 color = SelectionDefaults.itemSecondaryColor(selected),
-                style = OneConfigTheme.typography.small,
+                style = PolyTheme.typography.small,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -334,7 +341,7 @@ private fun ShortcutEditor(
     onSave: (ShortcutEditorState) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     Column(
         modifier = modifier
             .themedSurface(SurfaceKind.Card)
@@ -344,7 +351,7 @@ private fun ShortcutEditor(
         Text(
             if (state?.editingExisting == true) "Edit Alias" else "New Alias",
             color = theme.textColor,
-            style = OneConfigTheme.typography.heading,
+            style = PolyTheme.typography.heading,
         )
 
         if (state == null) {
@@ -395,7 +402,7 @@ private fun ShortcutTextField(
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     TextField(
         value = value,
         onValueChange = onValueChange,
