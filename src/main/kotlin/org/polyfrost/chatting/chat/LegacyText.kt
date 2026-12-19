@@ -17,16 +17,19 @@ object LegacyText {
         ChatFormatting.values().mapNotNull { cf -> TextColor.fromLegacyFormat(cf)?.let { it.value to cf } }.toMap()
     //?} else {
     /*private val byColor: Map<Int, ChatFormatting> =
-        ChatFormatting.values().filter { it.isColor }.associateBy { it.color!! }
+        ChatFormatting.values().mapNotNull { cf -> cf.color?.let { it to cf } }.toMap()
     *///?}
 
     fun toFormatted(component: Component): String {
         val sb = StringBuilder()
         //~ if >=26.4 'component.visit(' -> 'component.visitUnbounded('
-        component.visitUnbounded(FormattedText.StyledContentConsumer<Unit> { style, text ->
-            sb.append(codes(style)).append(text).append(ChatFormatting.RESET)
-            Optional.empty()
-        }, Style.EMPTY)
+        component.visitUnbounded(
+            FormattedText.StyledContentConsumer<Unit> { style, text ->
+                sb.append(codes(style)).append(text).append(ChatFormatting.RESET)
+                Optional.empty()
+            },
+            Style.EMPTY
+        )
         return sb.toString()
     }
 

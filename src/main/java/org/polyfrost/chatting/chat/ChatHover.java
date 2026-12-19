@@ -6,7 +6,6 @@ import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.util.Mth;
 import org.polyfrost.chatting.config.ChattingConfig;
 import org.polyfrost.chatting.hud.ChatWindowHud;
-import org.polyfrost.chatting.mixin.ChatComponentAccessor;
 import org.polyfrost.oneconfig.api.platform.v1.DesktopHelper;
 import org.polyfrost.oneconfig.api.platform.v1.Keys;
 import org.polyfrost.oneconfig.api.platform.v1.Platform;
@@ -15,11 +14,8 @@ import java.util.List;
 
 //? if >=26 {
 import net.minecraft.client.multiplayer.chat.GuiMessage;
-//?} elif > 1.8.9 {
+//?} else {
 /*import net.minecraft.client.GuiMessage;
-*///?} else {
-/*import net.minecraft.client.gui.ChatMessage;
-import org.polyfrost.chatting.hook.ChatLineHook;
 *///?}
 
 public final class ChatHover {
@@ -33,16 +29,15 @@ public final class ChatHover {
 
     // spans the chat background and the per line button strip so hovering copy or delete keeps the entry hovered
     private static boolean withinStrip(ChatComponent chat, double mouseX) {
-        double scale = ((ChatComponentAccessor) chat).chatting$getScale();
+        double scale = chat.getScale();
         return mouseX >= 0 && mouseX < (stripStart(chat) + ChatButtons.perLineButtonsWidth()) * scale;
     }
 
     public static int stripStart(ChatComponent chat) {
-        ChatComponentAccessor acc = (ChatComponentAccessor) chat;
         //? if > 1.8.9 {
-        return Mth.ceil(acc.chatting$getWidth() / (float) acc.chatting$getScale()) + ChatButtons.BACKGROUND_RIGHT_EDGE;
+        return Mth.ceil(chat.getWidth() / (float) chat.getScale()) + ChatButtons.BACKGROUND_RIGHT_EDGE;
         //?} else {
-        /*return Mth.ceil(acc.chatting$getWidth() / acc.chatting$getScale()) + 5 + Math.round(2 / acc.chatting$getScale());
+        /*return Mth.ceil(chat.getWidth() / chat.getScale()) + 5 + Math.round(2 / chat.getScale());
         *///?}
     }
 
@@ -50,7 +45,7 @@ public final class ChatHover {
         int hovered = hoveredLine(chat, mouseX, mouseY);
         if (hovered < 0) return false;
         // ctrl click on copy or delete acts on a single line
-        if (mouseX >= stripStart(chat) * ((ChatComponentAccessor) chat).chatting$getScale() && ctrlHeld()) return line == hovered;
+        if (mouseX >= stripStart(chat) * chat.getScale() && ctrlHeld()) return line == hovered;
         return line >= entryBottom(chat, hovered) && line <= entryTop(chat, hovered);
     }
 
@@ -63,25 +58,24 @@ public final class ChatHover {
 
     private static int hoveredLine(ChatComponent chat, double mouseY) {
         if (!ChattingConfig.INSTANCE.getModEnabled() || !chat.isChatFocused()) return -1;
-        ChatComponentAccessor acc = (ChatComponentAccessor) chat;
-        if (acc.chatting$getScale() <= 0.0) return -1;
-        int row = row(acc, mouseY - slideY(chat));
+        if (chat.getScale() <= 0.0) return -1;
+        int row = row(chat, mouseY - slideY(chat));
         if (row < 0 || row >= visibleRows(chat)) return -1;
         return row + scrollPos();
     }
 
     public static int entryBottom(ChatComponent chat, int line) {
-        //~ if =1.8.9 'GuiMessage.Line' -> 'ChatMessage'
-        List<GuiMessage.Line> lines = ((ChatComponentAccessor) chat).chatting$getTrimmedMessages();
-        //~ if =1.8.9 'lines.get(line).endOfEntry()' -> '((ChatLineHook) lines.get(line)).chatting$isEndOfEntry()'
+        //~ if =1.8.9 'GuiMessage.Line' -> 'GuiMessage'
+        List<GuiMessage.Line> lines = chat.trimmedMessages;
+        //~ if =1.8.9 'lines.get(line).endOfEntry()' -> 'lines.get(line).chatting$isEndOfEntry()'
         while (line > 0 && !lines.get(line).endOfEntry()) line--;
         return line;
     }
 
     public static int entryTop(ChatComponent chat, int line) {
-        //~ if =1.8.9 'GuiMessage.Line' -> 'ChatMessage'
-        List<GuiMessage.Line> lines = ((ChatComponentAccessor) chat).chatting$getTrimmedMessages();
-        //~ if =1.8.9 'lines.get(line + 1).endOfEntry()' -> '((ChatLineHook) lines.get(line + 1)).chatting$isEndOfEntry()'
+        //~ if =1.8.9 'GuiMessage.Line' -> 'GuiMessage'
+        List<GuiMessage.Line> lines = chat.trimmedMessages;
+        //~ if =1.8.9 'lines.get(line + 1).endOfEntry()' -> 'lines.get(line + 1).chatting$isEndOfEntry()'
         while (line + 1 < lines.size() && !lines.get(line + 1).endOfEntry()) line++;
         return line;
     }
@@ -92,13 +86,13 @@ public final class ChatHover {
     }
 
     public static float slideY(ChatComponent chat) {
-        //~ if =1.8.9 'chatting$getScrollbarPos() > 0' -> 'chatting$hasNewMessagesSinceScroll()'
-        float dy = SmoothChat.INSTANCE.translateY(((ChatComponentAccessor) chat).chatting$getScrollbarPos() > 0);
+        //~ if =1.8.9 'chatScrollbarPos > 0' -> 'hasNewMessagesSinceScroll'
+        float dy = SmoothChat.INSTANCE.translateY(chat.chatScrollbarPos > 0);
         return ChatWindowHud.isActive() ? dy / ChatWindowHud.chatScale() : dy;
     }
 
     public static int visibleRows(ChatComponent chat) {
-        return Math.min(chat.getLinesPerPage(), ((ChatComponentAccessor) chat).chatting$getTrimmedMessages().size() - scrollPos());
+        return Math.min(chat.getLinesPerPage(), chat.trimmedMessages.size() - scrollPos());
     }
 
     private static boolean keyDown(int key) {
@@ -111,10 +105,10 @@ public final class ChatHover {
         *///?}
     }
 
-    private static int row(ChatComponentAccessor acc, double mouseY) {
+    private static int row(ChatComponent chat, double mouseY) {
         double d = Minecraft.getInstance().getWindow().getGuiScaledHeight() - mouseY - 40.0;
         // ceil minus 1 because line backgrounds span y1 <= y < y2
-        //~ if =1.8.9 'acc.chatting$getLineHeight()' -> '9'
-        return (int) Math.ceil(d / (acc.chatting$getScale() * acc.chatting$getLineHeight())) - 1;
+        //~ if =1.8.9 'chat.getLineHeight()' -> '9'
+        return (int) Math.ceil(d / (chat.getScale() * chat.getLineHeight())) - 1;
     }
 }

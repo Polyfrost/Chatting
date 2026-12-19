@@ -1,5 +1,7 @@
 package org.polyfrost.chatting.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.Font;
@@ -37,13 +39,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 
 //? if >=26 {
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.chat.GuiMessage;
 //?} else {
-/*//~ if =1.8.9 'net.minecraft.client.GuiMessage' -> 'net.minecraft.client.gui.ChatMessage'
-import net.minecraft.client.GuiMessage;
+/*import net.minecraft.client.GuiMessage;
 import net.minecraft.client.gui.GuiGraphics;
 *///?}
 //? if <1.21.4
@@ -61,8 +63,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.minecraft.resources.Identifier;
 //?} else {
-/*//~ if =1.8.9 'ResourceLocation' -> 'Identifier'
-import net.minecraft.resources.ResourceLocation;
+/*import net.minecraft.resources.ResourceLocation;
 *///?}
 //? if >=1.21.6 {
 import net.minecraft.client.gui.GuiPipeline;
@@ -77,21 +78,33 @@ public abstract class ChatScreenMixin extends Screen {
     }
     //?}
 
-    @Unique private boolean chatting$leftClicked;
-    @Unique private boolean chatting$rightClicked;
-    @Unique private boolean chatting$shortcutHeld;
-    @Unique private boolean chatting$shiftHeld;
-    @Unique private boolean chatting$altHeld;
+    @Unique
+    private boolean chatting$leftClicked;
+    @Unique
+    private boolean chatting$rightClicked;
+    @Unique
+    private boolean chatting$shortcutHeld;
+    @Unique
+    private boolean chatting$shiftHeld;
+    @Unique
+    private boolean chatting$altHeld;
 
-    @Unique private List<String> chatting$tooltip;
-    @Unique private boolean chatting$tooltipFixed;
-    @Unique private int chatting$tooltipX;
-    @Unique private int chatting$tooltipY;
+    @Unique
+    private List<String> chatting$tooltip;
+    @Unique
+    private boolean chatting$tooltipFixed;
+    @Unique
+    private int chatting$tooltipX;
+    @Unique
+    private int chatting$tooltipY;
 
-    @Unique private static final boolean CHATTING$MAC = System.getProperty("os.name", "").toLowerCase().contains("mac");
-    @Unique private static final String CHATTING$SHORTCUT_KEY = CHATTING$MAC ? "CMD" : "CTRL";
+    @Unique
+    private static final boolean CHATTING$MAC = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("mac");
+    @Unique
+    private static final String CHATTING$SHORTCUT_KEY = CHATTING$MAC ? "CMD" : "CTRL";
 
-    @Unique private static final List<String> CHATTING$COPY_TOOLTIP = List.of(
+    @Unique
+    private static final List<String> CHATTING$COPY_TOOLTIP = List.of(
             "§e§lCopy To Clipboard",
             "§b§lNORMAL CLICK§r §8- §7Full Message",
             "§b§l" + CHATTING$SHORTCUT_KEY + " CLICK§r §8- §7Single Line",
@@ -101,35 +114,55 @@ public abstract class ChatScreenMixin extends Screen {
             "§b§l" + (CHATTING$MAC ? "OPTION" : "ALT") + "§r §8- §7Formatting Codes"
     );
 
-    @Unique private static final List<String> CHATTING$DELETE_TOOLTIP = List.of(
+    @Unique
+    private static final List<String> CHATTING$DELETE_TOOLTIP = List.of(
             "§e§lDelete From History",
             "§b§lNORMAL CLICK§r §8- §7Full Message",
             "§b§l" + CHATTING$SHORTCUT_KEY + " CLICK§r §8- §7Single Line"
     );
 
-    @Unique private static final List<String> CHATTING$SEARCH_TOOLTIP = List.of("§eSearch Chat");
-    @Unique private static final List<String> CHATTING$DELETE_HISTORY_TOOLTIP = List.of("§eClear Chat History");
-    @Unique private static final List<String> CHATTING$SCREENSHOT_TOOLTIP = List.of("§eScreenshot Chat");
+    @Unique
+    private static final List<String> CHATTING$SEARCH_TOOLTIP = List.of("§eSearch Chat");
+    @Unique
+    private static final List<String> CHATTING$DELETE_HISTORY_TOOLTIP = List.of("§eClear Chat History");
+    @Unique
+    private static final List<String> CHATTING$SCREENSHOT_TOOLTIP = List.of("§eScreenshot Chat");
 
-    @Unique private static final int CHATTING$SEARCH_BOX_HEIGHT = 12;
-    @Unique private static final int CHATTING$SEARCH_BOX_BOTTOM_MARGIN = 26;
-    @Unique private static final int CHATTING$GLOBAL_BUTTON_Y_OFFSET =
+    @Unique
+    private static final int CHATTING$SEARCH_BOX_HEIGHT = 12;
+    @Unique
+    private static final int CHATTING$SEARCH_BOX_BOTTOM_MARGIN = 26;
+    @Unique
+    private static final int CHATTING$GLOBAL_BUTTON_Y_OFFSET =
             (CHATTING$SEARCH_BOX_HEIGHT - ChatButtons.BUTTON_WIDTH + 1) / 2;
-    @Unique private static final int CHATTING$GLOBAL_TOOLTIP_GAP = 8;
-    @Unique private static final String CHATTING$NO_CHAT_REPORTS_ID = "nochatreports";
-    @Unique private static final String CHATTING$NO_CHAT_REPORTS_PACKAGE = "com.aizistral.nochatreports.";
-    @Unique private static final int CHATTING$NO_CHAT_REPORTS_BUTTON_SIZE = 20;
-    @Unique private static final int CHATTING$NO_CHAT_REPORTS_BUTTON_RIGHT_MARGIN = 23;
-    @Unique private static final int CHATTING$NO_CHAT_REPORTS_BUTTON_BOTTOM_MARGIN = 37;
-    @Unique private static final int CHATTING$NO_CHAT_REPORTS_BUTTON_ROW_WIDTH = 100;
-    @Unique private static final int CHATTING$NO_CHAT_REPORTS_BUTTON_Y_SHIFT = ChatButtons.BUTTON_WIDTH + 2;
-
-    @Shadow protected EditBox input;
+    @Unique
+    private static final int CHATTING$GLOBAL_TOOLTIP_GAP = 8;
     //? if > 1.8.9 {
-    @Shadow private CommandSuggestions commandSuggestions;
+    @Unique
+    private static final String CHATTING$NO_CHAT_REPORTS_ID = "nochatreports";
+    @Unique
+    private static final String CHATTING$NO_CHAT_REPORTS_PACKAGE = "com.aizistral.nochatreports.";
+    @Unique
+    private static final int CHATTING$NO_CHAT_REPORTS_BUTTON_SIZE = 20;
+    @Unique
+    private static final int CHATTING$NO_CHAT_REPORTS_BUTTON_RIGHT_MARGIN = 23;
+    @Unique
+    private static final int CHATTING$NO_CHAT_REPORTS_BUTTON_BOTTOM_MARGIN = 37;
+    @Unique
+    private static final int CHATTING$NO_CHAT_REPORTS_BUTTON_ROW_WIDTH = 100;
+    @Unique
+    private static final int CHATTING$NO_CHAT_REPORTS_BUTTON_Y_SHIFT = ChatButtons.BUTTON_WIDTH + 2;
     //?}
 
-    @Unique private EditBox chatting$searchBox;
+    @Shadow
+    protected EditBox input;
+    //? if > 1.8.9 {
+    @Shadow
+    private CommandSuggestions commandSuggestions;
+    //?}
+
+    @Unique
+    private EditBox chatting$searchBox;
 
     //? if > 1.8.9 {
     @Inject(method = "init", at = @At("TAIL"))
@@ -279,8 +312,8 @@ public abstract class ChatScreenMixin extends Screen {
     *///?} else {
     /*@Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/ChatComponent;getMessageAt(II)Lnet/minecraft/network/chat/Component;"))
     private void chatting$renderTabs(int mouseX, int mouseY, float delta, CallbackInfo ci) {
-        GuiGraphics graphics = new GuiGraphics();
-        if (chatting$searchBox != null && chatting$searchBox.isVisible()) chatting$searchBox.render();
+    GuiGraphics graphics = new GuiGraphics();
+    if (chatting$searchBox != null && chatting$searchBox.isVisible()) chatting$searchBox.render();
     *///?}
         chatting$tooltip = null;
         chatting$tooltipFixed = false;
@@ -308,8 +341,8 @@ public abstract class ChatScreenMixin extends Screen {
         //?} else {
         /*ChatComponent chat = minecraft.gui.getChat();
         *///?}
-        ChatComponentAccessor acc = (ChatComponentAccessor) chat;
-        float chatScale = (float) acc.chatting$getScale();
+        //~ if =1.8.9 '(float) chat.getScale()' -> 'chat.getScale()'
+        float chatScale = (float) chat.getScale();
         if (chatScale <= 0f) return;
 
         int mx = (int) ChatWindowHud.mapMouseX(mouseX);
@@ -321,13 +354,13 @@ public abstract class ChatScreenMixin extends Screen {
 
         boolean rightClickCopies = chatting$rightClicked && cfg.getRightClickCopy()
                 && (!cfg.getRightClickCopyCtrl() || chatting$shortcutHeld);
-        if (rightClickCopies) chatting$copyLine(acc, messageIndex, lineIndex);
+        if (rightClickCopies) chatting$copyLine(chat, messageIndex, lineIndex);
         if (!perLine) {
             return;
         }
 
-        //~ if =1.8.9 'acc.chatting$getLineHeight()' -> '9'
-        int lineHeight = acc.chatting$getLineHeight();
+        //~ if =1.8.9 'chat.getLineHeight()' -> '9'
+        int lineHeight = chat.getLineHeight();
         int stripStart = ChatHover.stripStart(chat);
         int row = lineIndex - ChatHover.scrollPos();
         int top = chatting$chatBottomLocal(chatScale) - (row + 1) * lineHeight
@@ -360,12 +393,12 @@ public abstract class ChatScreenMixin extends Screen {
         int slot = 0;
         if (cfg.getChatCopy()) {
             chatting$button(graphics, Textures.COPY, stripStart + slot * (ChatButtons.BUTTON_WIDTH + ChatButtons.BUTTON_GAP), top,
-                    chatScale, mx, by, CHATTING$COPY_TOOLTIP, () -> chatting$copyAction(acc, messageIndex, lineIndex));
+                    chatScale, mx, by, CHATTING$COPY_TOOLTIP, () -> chatting$copyAction(chat, messageIndex, lineIndex));
             slot++;
         }
         if (cfg.getChatDelete()) {
             chatting$button(graphics, Textures.DELETE, stripStart + slot * (ChatButtons.BUTTON_WIDTH + ChatButtons.BUTTON_GAP), top,
-                    chatScale, mx, by, CHATTING$DELETE_TOOLTIP, () -> chatting$deleteAction(acc, lineIndex));
+                    chatScale, mx, by, CHATTING$DELETE_TOOLTIP, () -> chatting$deleteAction(chat, lineIndex));
         }
 
         //? if <1.21.6 {
@@ -376,16 +409,16 @@ public abstract class ChatScreenMixin extends Screen {
     }
 
     @Unique
-    //~ if =1.8.9 'GuiMessage.Line' -> 'ChatMessage'
-    private List<GuiMessage.Line> chatting$entryLines(ChatComponentAccessor acc, int messageIndex) {
-        //~ if =1.8.9 'GuiMessage.Line' -> 'ChatMessage'
-        List<GuiMessage.Line> visible = acc.chatting$getTrimmedMessages();
-        //~ if =1.8.9 'GuiMessage.Line' -> 'ChatMessage'
+    //~ if =1.8.9 'GuiMessage.Line' -> 'GuiMessage'
+    private List<GuiMessage.Line> chatting$entryLines(ChatComponent chat, int messageIndex) {
+        //~ if =1.8.9 'GuiMessage.Line' -> 'GuiMessage'
+        List<GuiMessage.Line> visible = chat.trimmedMessages;
+        //~ if =1.8.9 'GuiMessage.Line' -> 'GuiMessage'
         ArrayList<GuiMessage.Line> parts = new ArrayList<>();
         if (messageIndex < 0 || messageIndex >= visible.size()) return parts;
         parts.add(visible.get(messageIndex));
         for (int i = messageIndex + 1; i < visible.size(); i++) {
-            //~ if =1.8.9 'visible.get(i).endOfEntry()' -> '((ChatLineHook) visible.get(i)).chatting$isEndOfEntry()'
+            //~ if =1.8.9 'visible.get(i).endOfEntry()' -> 'visible.get(i).chatting$isEndOfEntry()'
             if (visible.get(i).endOfEntry()) break;
             parts.add(0, visible.get(i));
         }
@@ -393,66 +426,63 @@ public abstract class ChatScreenMixin extends Screen {
     }
 
     @Unique
-    private void chatting$copyLine(ChatComponentAccessor acc, int messageIndex, int lineIndex) {
-        ChatScreenshot.copyText(chatting$entryLines(acc, messageIndex), chatting$messageForLine(acc, lineIndex), false);
+    private void chatting$copyLine(ChatComponent chat, int messageIndex, int lineIndex) {
+        ChatScreenshot.copyText(chatting$entryLines(chat, messageIndex), chatting$messageForLine(chat, lineIndex), false);
     }
 
     @Unique
-    private void chatting$copyAction(ChatComponentAccessor acc, int messageIndex, int lineIndex) {
+    private void chatting$copyAction(ChatComponent chat, int messageIndex, int lineIndex) {
         if (chatting$shiftHeld) {
-            ChatScreenshot.copyImage(chatting$entryLines(acc, messageIndex));
+            ChatScreenshot.copyImage(chatting$entryLines(chat, messageIndex));
             return;
         }
         boolean fmt = chatting$altHeld;
         if (chatting$shortcutHeld) {
-            //~ if =1.8.9 'GuiMessage.Line' -> 'ChatMessage'
-            List<GuiMessage.Line> visible = acc.chatting$getTrimmedMessages();
+            //~ if =1.8.9 'GuiMessage.Line' -> 'GuiMessage'
+            List<GuiMessage.Line> visible = chat.trimmedMessages;
             if (lineIndex >= visible.size()) return;
             ChatScreenshot.copyText(Collections.singletonList(visible.get(lineIndex)), null, fmt);
         } else {
-            ChatScreenshot.copyText(chatting$entryLines(acc, messageIndex), chatting$messageForLine(acc, lineIndex), fmt);
+            ChatScreenshot.copyText(chatting$entryLines(chat, messageIndex), chatting$messageForLine(chat, lineIndex), fmt);
         }
     }
 
     @Unique
-    private void chatting$deleteAction(ChatComponentAccessor acc, int lineIndex) {
+    private void chatting$deleteAction(ChatComponent chat, int lineIndex) {
         if (chatting$shortcutHeld) {
-            //~ if =1.8.9 'GuiMessage.Line' -> 'ChatMessage'
-            List<GuiMessage.Line> visible = acc.chatting$getTrimmedMessages();
+            //~ if =1.8.9 'GuiMessage.Line' -> 'GuiMessage'
+            List<GuiMessage.Line> visible = chat.trimmedMessages;
             if (lineIndex < visible.size()) visible.remove(lineIndex);
             return;
         }
-        chatting$deleteForLine(acc, lineIndex);
+        chatting$deleteForLine(chat, lineIndex);
     }
 
     @Unique
-    private Component chatting$messageForLine(ChatComponentAccessor acc, int lineIndex) {
-        //~ if =1.8.9 'GuiMessage.Line' -> 'ChatMessage'
-        List<GuiMessage.Line> trimmed = acc.chatting$getTrimmedMessages();
+    private Component chatting$messageForLine(ChatComponent chat, int lineIndex) {
+        //~ if =1.8.9 'GuiMessage.Line' -> 'GuiMessage'
+        List<GuiMessage.Line> trimmed = chat.trimmedMessages;
         if (lineIndex < 0 || lineIndex >= trimmed.size()) return null;
-        //~ if =1.8.9 'GuiMessage' -> 'ChatMessage'
-        GuiMessage parent = ((ChatLineHook) (Object) trimmed.get(lineIndex)).chatting$getParent();
-        //~ if =1.8.9 'content()' -> 'getText()'
+        GuiMessage parent = trimmed.get(lineIndex).chatting$getParent();
         return parent != null ? parent.content() : null;
     }
 
     @Unique
-    private void chatting$deleteForLine(ChatComponentAccessor acc, int lineIndex) {
-        //~ if =1.8.9 'GuiMessage.Line' -> 'ChatMessage'
-        List<GuiMessage.Line> trimmed = acc.chatting$getTrimmedMessages();
-        //~ if =1.8.9 'GuiMessage' -> 'ChatMessage'
-        List<GuiMessage> all = acc.chatting$getAllMessages();
+    @SuppressWarnings("ReferenceEquality") // the line points at its own history entry, and equal entries can repeat
+    private void chatting$deleteForLine(ChatComponent chat, int lineIndex) {
+        //~ if =1.8.9 'GuiMessage.Line' -> 'GuiMessage'
+        List<GuiMessage.Line> trimmed = chat.trimmedMessages;
+        List<GuiMessage> all = chat.allMessages;
         if (lineIndex < 0 || lineIndex >= trimmed.size()) return;
-        //~ if =1.8.9 'GuiMessage' -> 'ChatMessage'
-        GuiMessage parent = ((ChatLineHook) (Object) trimmed.get(lineIndex)).chatting$getParent();
+        GuiMessage parent = trimmed.get(lineIndex).chatting$getParent();
         for (int i = 0; i < all.size(); i++) {
             if (all.get(i) != parent) continue;
             all.remove(i);
-            acc.chatting$refreshTrimmedMessages();
+            //~ if =1.8.9 'refreshTrimmedMessages' -> 'rescaleChat'
+            chat.refreshTrimmedMessages();
             return;
         }
     }
-
 
     @Unique
     private void chatting$globalButtons(Object graphics, int mouseX, int mouseY) {
@@ -462,13 +492,12 @@ public abstract class ChatScreenMixin extends Screen {
         //?} else {
         /*ChatComponent chat = minecraft.gui.getChat();
         *///?}
-        ChatComponentAccessor acc = (ChatComponentAccessor) chat;
 
         int x = width - 12;
         int y = height - CHATTING$SEARCH_BOX_BOTTOM_MARGIN + CHATTING$GLOBAL_BUTTON_Y_OFFSET;
         if (cfg.getChatScreenshot()) {
             chatting$globalButton(graphics, Textures.SCREENSHOT, x, y, mouseX, mouseY, CHATTING$SCREENSHOT_TOOLTIP,
-                    () -> ChatScreenshot.copyImage(chatting$visibleLines(chat, acc)));
+                    () -> ChatScreenshot.copyImage(chatting$visibleLines(chat)));
             x -= ChatButtons.BUTTON_WIDTH + 2;
         }
         if (cfg.getChatDeleteHistory()) {
@@ -478,8 +507,8 @@ public abstract class ChatScreenMixin extends Screen {
                     //?} else {
                     /*// 1.8.9's clear also drops sent history
                     () -> {
-                        acc.chatting$getTrimmedMessages().clear();
-                        acc.chatting$getAllMessages().clear();
+                        chat.trimmedMessages.clear();
+                        chat.allMessages.clear();
                     });
                     *///?}
             x -= ChatButtons.BUTTON_WIDTH + 2;
@@ -492,7 +521,7 @@ public abstract class ChatScreenMixin extends Screen {
 
     @Unique
     private void chatting$globalButton(Object graphics, Object icon, int x, int y, int mouseX, int mouseY,
-                                       List<String> tooltip, Runnable action) {
+            List<String> tooltip, Runnable action) {
         if (chatting$button(graphics, icon, x, y, 1f, mouseX, mouseY, null, action)) {
             chatting$setFixedTooltip(tooltip, x, y);
         }
@@ -518,7 +547,8 @@ public abstract class ChatScreenMixin extends Screen {
     private boolean chatting$isNoChatReportsButton(AbstractWidget widget, int rowY, int rowLeft, int rowRight) {
         if (widget.getY() != rowY) return false;
         if (widget.getWidth() != CHATTING$NO_CHAT_REPORTS_BUTTON_SIZE
-                || widget.getHeight() != CHATTING$NO_CHAT_REPORTS_BUTTON_SIZE) return false;
+                || widget.getHeight() != CHATTING$NO_CHAT_REPORTS_BUTTON_SIZE)
+            return false;
         if (widget.getX() < rowLeft || widget.getRight() > rowRight) return false;
 
         String className = widget.getClass().getName();
@@ -530,12 +560,12 @@ public abstract class ChatScreenMixin extends Screen {
     //?}
 
     @Unique
-    //~ if =1.8.9 'GuiMessage.Line' -> 'ChatMessage'
-    private List<GuiMessage.Line> chatting$visibleLines(ChatComponent chat, ChatComponentAccessor acc) {
-        //~ if =1.8.9 'GuiMessage.Line' -> 'ChatMessage'
-        List<GuiMessage.Line> visible = acc.chatting$getTrimmedMessages();
-        int scrolled = acc.chatting$getScrollbarPos();
-        //~ if =1.8.9 'GuiMessage.Line' -> 'ChatMessage'
+    //~ if =1.8.9 'GuiMessage.Line' -> 'GuiMessage'
+    private List<GuiMessage.Line> chatting$visibleLines(ChatComponent chat) {
+        //~ if =1.8.9 'GuiMessage.Line' -> 'GuiMessage'
+        List<GuiMessage.Line> visible = chat.trimmedMessages;
+        int scrolled = chat.chatScrollbarPos;
+        //~ if =1.8.9 'GuiMessage.Line' -> 'GuiMessage'
         ArrayList<GuiMessage.Line> lines = new ArrayList<>();
         for (int i = scrolled; i < visible.size() && i < chat.getLinesPerPage() + scrolled; i++) {
             lines.add(visible.get(i));
@@ -546,7 +576,7 @@ public abstract class ChatScreenMixin extends Screen {
 
     @Unique
     private boolean chatting$button(Object g0, Object icon, int localX, int localY, float scale,
-                                    int mouseX, int mouseY, List<String> tooltip, Runnable action) {
+            int mouseX, int mouseY, List<String> tooltip, Runnable action) {
         //? if >=26 {
         GuiGraphicsExtractor graphics = (GuiGraphicsExtractor) g0;
         //?} else {
@@ -664,7 +694,6 @@ public abstract class ChatScreenMixin extends Screen {
         //? if <1.21.4 {
         /*RenderSystem.enableBlend();
         graphics.setColor(((color >> 16) & 0xFF) / 255f, ((color >> 8) & 0xFF) / 255f, (color & 0xFF) / 255f, (color >>> 24) / 255f);
-        //~ if =1.8.9 'ResourceLocation' -> 'Identifier'
         graphics.blit((ResourceLocation) icon, x, y, 0f, 0f, size, size, size, size);
         graphics.setColor(1f, 1f, 1f, 1f);
         RenderSystem.disableBlend();
@@ -687,21 +716,21 @@ public abstract class ChatScreenMixin extends Screen {
     //?} elif >=1.21.10 {
     /*@Inject(method = "mouseClicked", at = @At("HEAD"))
     private void chatting$captureClick(MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
-        int button = event.button();
-        chatting$shiftHeld = event.hasShiftDown();
-        chatting$altHeld = event.hasAltDown();
+    int button = event.button();
+    chatting$shiftHeld = event.hasShiftDown();
+    chatting$altHeld = event.hasAltDown();
     *///?} elif > 1.8.9 {
     /*@Inject(method = "mouseClicked", at = @At("HEAD"))
     private void chatting$captureClick(double mouseX, double mouseY, int button, CallbackInfoReturnable<Boolean> cir) {
-        chatting$shiftHeld = Screen.hasShiftDown();
-        chatting$altHeld = Screen.hasAltDown();
+    chatting$shiftHeld = Screen.hasShiftDown();
+    chatting$altHeld = Screen.hasAltDown();
     *///?} else {
     /*@Inject(method = "mouseClicked", at = @At("HEAD"))
     private void chatting$captureClick(int mouseX, int mouseY, int button, CallbackInfo ci) {
-        chatting$shiftHeld = Screen.isShiftDown();
-        chatting$altHeld = Screen.isAltDown();
-        if (chatting$searchBox != null && chatting$searchBox.isVisible()) chatting$searchBox.mouseClicked(mouseX, mouseY, button);
-        button = Platform.compatibility().keys().mouseFromNative(button);
+    chatting$shiftHeld = Screen.hasShiftDown();
+    chatting$altHeld = Screen.isAltDown();
+    if (chatting$searchBox != null && chatting$searchBox.isVisible()) chatting$searchBox.mouseClicked(mouseX, mouseY, button);
+    button = Platform.compatibility().keys().mouseFromNative(button);
     *///?}
         chatting$shortcutHeld = ChatHover.ctrlHeld();
         if (button == InputConstants.MOUSE_BUTTON_LEFT) chatting$leftClicked = true;
@@ -722,53 +751,53 @@ public abstract class ChatScreenMixin extends Screen {
     //?}
 
     //? if >=1.21.10 {
-    @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
-    private void chatting$clickTabs(MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
-        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && ChatTabsRenderer.INSTANCE.click(event.x(), event.y(), event.hasShiftDown())) {
-            cir.setReturnValue(true);
-        }
+    @WrapMethod(method = "mouseClicked")
+    private boolean chatting$clickTabs(MouseButtonEvent event, boolean doubleClick, Operation<Boolean> original) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && ChatTabsRenderer.INSTANCE.click(event.x(), event.y(), event.hasShiftDown())) return true;
+        return original.call(event, doubleClick);
     }
     //?} elif > 1.8.9 {
-    /*@Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
-    private void chatting$clickTabs(double mouseX, double mouseY, int button, CallbackInfoReturnable<Boolean> cir) {
-        if (button == InputConstants.MOUSE_BUTTON_LEFT && ChatTabsRenderer.INSTANCE.click(mouseX, mouseY, Screen.hasShiftDown())) {
-            cir.setReturnValue(true);
-        }
+    /*@WrapMethod(method = "mouseClicked")
+    private boolean chatting$clickTabs(double mouseX, double mouseY, int button, Operation<Boolean> original) {
+        if (button == InputConstants.MOUSE_BUTTON_LEFT && ChatTabsRenderer.INSTANCE.click(mouseX, mouseY, Screen.hasShiftDown())) return true;
+        return original.call(mouseX, mouseY, button);
     }
     *///?} else {
-    /*@Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
-    private void chatting$clickTabs(int mouseX, int mouseY, int button, CallbackInfo ci) {
-        if (Platform.compatibility().keys().mouseFromNative(button) == InputConstants.MOUSE_BUTTON_LEFT && ChatTabsRenderer.INSTANCE.click(mouseX, mouseY, Screen.isShiftDown())) {
-            ci.cancel();
-        }
+    /*@WrapMethod(method = "mouseClicked")
+    private void chatting$clickTabs(int mouseX, int mouseY, int button, Operation<Void> original) {
+        if (Platform.compatibility().keys().mouseFromNative(button) == InputConstants.MOUSE_BUTTON_LEFT && ChatTabsRenderer.INSTANCE.click(mouseX, mouseY, Screen.hasShiftDown())) return;
+        original.call(mouseX, mouseY, button);
     }
     *///?}
 
     // swallow enter and up down while the search box is focused so they do not act on the hidden vanilla input
     //? if >=1.21.10 {
-    @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
-    private void chatting$suppressSearchKeys(KeyEvent event, CallbackInfoReturnable<Boolean> cir) {
-        if (chatting$searchBox == null || !chatting$searchBox.isFocused()) return;
-        int key = event.key();
-        if (event.isConfirmation() || key == InputConstants.KEY_DOWN || key == InputConstants.KEY_UP) cir.setReturnValue(true);
+    @WrapMethod(method = "keyPressed")
+    private boolean chatting$suppressSearchKeys(KeyEvent event, Operation<Boolean> original) {
+        if (chatting$searchBox != null && chatting$searchBox.isFocused()) {
+            int key = event.key();
+            if (event.isConfirmation() || key == InputConstants.KEY_DOWN || key == InputConstants.KEY_UP) return true;
+        }
+        return original.call(event);
     }
     //?} elif > 1.8.9 {
-    /*@Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
-    private void chatting$suppressSearchKeys(int keyCode, int scanCode, int modifiers, CallbackInfoReturnable<Boolean> cir) {
-        if (chatting$searchBox == null || !chatting$searchBox.isFocused()) return;
-        if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER
-                || keyCode == InputConstants.KEY_DOWN || keyCode == InputConstants.KEY_UP) cir.setReturnValue(true);
+    /*@WrapMethod(method = "keyPressed")
+    private boolean chatting$suppressSearchKeys(int keyCode, int scanCode, int modifiers, Operation<Boolean> original) {
+        if (chatting$searchBox != null && chatting$searchBox.isFocused() && (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER
+                || keyCode == InputConstants.KEY_DOWN || keyCode == InputConstants.KEY_UP)) return true;
+        return original.call(keyCode, scanCode, modifiers);
     }
     *///?} else {
     /*// the focused search box takes every key but escape
-    @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
-    private void chatting$suppressSearchKeys(char chr, int keyCode, CallbackInfo ci) {
+    @WrapMethod(method = "keyPressed")
+    private void chatting$suppressSearchKeys(char chr, int keyCode, Operation<Void> original) {
         Keys keys = Platform.compatibility().keys();
         if (chatting$searchBox != null && chatting$searchBox.isFocused() && keys.keyFromNative(keyCode) != keys.getKeyEscape()) {
             chatting$searchBox.keyPressed(chr, keyCode);
             ChatSearch.INSTANCE.setQuery(chatting$searchBox.getValue());
-            ci.cancel();
+            return;
         }
+        original.call(chr, keyCode);
     }
     *///?}
 }
