@@ -83,19 +83,19 @@ public class GuiMessageLineMixin implements ChatLineHook {
         this.chatting$parent = parent;
     }
     *///?}
-       //? if = 1.8.9 {
+    //? if = 1.8.9 {
 
-       /*@Unique
-       private boolean chatting$endOfEntry;
+    /*@Unique
+    private boolean chatting$endOfEntry;
 
-       @Override
-       public boolean chatting$isEndOfEntry() {
-           return chatting$endOfEntry;
-       }
+    @Override
+    public boolean chatting$isEndOfEntry() {
+        return chatting$endOfEntry;
+    }
 
-       @Override
-       public void chatting$setEndOfEntry(boolean endOfEntry) {
-           this.chatting$endOfEntry = endOfEntry;
-       }
-       *///?}
+    @Override
+    public void chatting$setEndOfEntry(boolean endOfEntry) {
+        this.chatting$endOfEntry = endOfEntry;
+    }
+    *///?}
 }

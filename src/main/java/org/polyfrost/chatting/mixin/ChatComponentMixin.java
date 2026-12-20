@@ -51,9 +51,9 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.util.FormattedCharSequence;
 *///?}
-   //? if <26 {
-   /*import net.minecraft.client.gui.GuiGraphics;
-   *///?}
+//? if <26 {
+/*import net.minecraft.client.gui.GuiGraphics;
+*///?}
 //? if >=26 {
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 //?}
