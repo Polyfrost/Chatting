@@ -465,15 +465,15 @@ object ChattingConfig : Config(
         if (!chatPeek) return false
         if (peekMode == 0 /* HOLD */) {
             Chatting.peeking = pressed
-            if (!pressed) resetPeekScroll()
+            if (!pressed) resetChatScroll()
         } else if (pressed) {
             Chatting.peeking = !Chatting.peeking
-            if (!Chatting.peeking) resetPeekScroll()
+            if (!Chatting.peeking) resetChatScroll()
         }
         return false
     }
 
-    private fun resetPeekScroll() {
+    private fun resetChatScroll() {
         //? if >=26.2 {
         Minecraft.getInstance().gui?.hud?.chat?.resetChatScroll()
         //?} else {
@@ -515,8 +515,11 @@ object ChattingConfig : Config(
         addDependency("focusedChatHeight", "customChatHeight")
         addDependency("unfocusedChatHeight", "customChatHeight")
 
-        for (option in listOf("customChatWidth", "chatWidth", "customChatHeight", "focusedChatHeight", "unfocusedChatHeight")) {
+        for (option in listOf("customChatWidth", "chatWidth")) {
             addCallback(option) { ChatDimensions.refresh() }
+        }
+        for (option in listOf("customChatHeight", "focusedChatHeight", "unfocusedChatHeight")) {
+            addCallback(option) { resetChatScroll() }
         }
         addCallback("modEnabled") {
             Chatting.peeking = false
