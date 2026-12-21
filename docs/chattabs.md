@@ -15,74 +15,57 @@ something like this:
       "lowercase": false,
       "color": 14737632,
       "hovered_color": 16777120,
-      "selected_color": 10526880
+      "selected_color": 10526880,
+      "prefix": ""
     },
     {
       "enabled": true,
       "name": "PARTY",
-      "unformatted": false,
+      "unformatted": true,
       "lowercase": false,
-      "starts": [
-        "§r§9Party §8> ",
-        "§r§9P §8> ",
-        "§eThe party was transferred to §r",
-        "§eKicked §r"
-      ],
-      "contains": [
-        "§r§ehas invited you to join their party!"
-      ],
-      "ends": [
-        "§r§eto the party! They have §r§c60 §r§eseconds to accept.§r",
-        "§r§ehas disbanded the party!§r",
-        "§r§ehas disconnected, they have §r§c5 §r§eminutes to rejoin before they are removed from the party.§r",
-        " §r§ejoined the party.§r",
-        " §r§ehas left the party.§r",
-        " §r§ehas been removed from the party.§r",
-        "§r§e because they were offline.§r"
-      ],
-      "equals": [
-        "§cThe party was disbanded because all invites expired and the party was empty§r"
-      ],
       "regex": [
-        "(§r)*(§9Party §8>)+(.*)",
-        "(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+) §r§einvited §r(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+) §r§eto the party! They have §r§c60 §r§eseconds to accept\\.§r",
-        "(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+) §r§ehas left the party\\.§r",
-        "(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+) §r§ejoined the party\\.§r",
-        "§eYou left the party\\.§r",
-        "§eYou have joined §r(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+)'s §r§eparty!§r",
-        "§cThe party was disbanded because all invites expired and the party was empty§r",
-        "§cYou cannot invite that player since they're not online\\.§r",
-        "§eThe party leader, §r(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+)§r§e, warped you to §r(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+)§r§e's house\\.§r",
-        "§eSkyBlock Party Warp §r§7\\([0-9]+ players?\\)§r",
-        "§a. §r(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+)§r§f §r§awarped to your server§r",
-        "§eYou summoned §r(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+)§r§f §r§eto your server\\.§r",
-        "§eThe party leader, §r(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+)§r§e, warped you to their house\\.§r",
-        "(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+) §r§aenabled Private Game§r",
-        "(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+) §r§cdisabled Private Game§r",
-        "§cThe party is now muted\\. §r",
-        "§aThe party is no longer muted\\.§r",
-        "§cThere are no offline players to remove\\.§r",
-        "(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+) §r§ehas been removed from the party\\.§r",
-        "§eThe party was transferred to §r(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+) §r§eby §r(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+)§r",
-        "(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+)§r§e has promoted §r(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+) §r§eto Party Leader§r",
-        "(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+)§r§e has promoted §r(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+) §r§eto Party Moderator§r",
-        "(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+) §r§eis now a Party Moderator§r",
-        "(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+)§r§e has demoted §r(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+) §r§eto Party Member§r",
-        "§cYou can't demote yourself!§r",
-        "§6Party Members \\([0-9]+\\)§r",
-        "§eParty Leader: §r(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+) ?§r(?:§[a-zA-Z0-9]).§r",
-        "§eParty Members: §r(?:(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+)§r(?:§[a-zA-Z0-9]) . §r)+",
-        "§eParty Moderators: §r(?:(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+)§r(?:§[a-zA-Z0-9]) . §r)+",
-        "§eThe party invite to §r(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+) §r§ehas expired§r",
-        "(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+) §r§cdisabled All Invite§r",
-        "(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+) §r§aenabled All Invite§r",
-        "§cYou cannot invite that player\\.§r",
-        "§cYou are not allowed to invite players\\.§r",
-        "§eThe party leader, §r(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+) §r§ehas disconnected, they have §r§c5 §r§eminutes to rejoin before the party is disbanded\\.§r",
-        "(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+) §r§ehas disconnected, they have §r§c5 §r§eminutes to rejoin before they are removed from the party.§r",
-        "§cYou are not in a party right now\\.§r",
-        "§cThis party is currently muted\\.§r",
-        "(§r)*(§9P §8>)+(.*)"
+        "(?:Party|P) > .*",
+        "(?:\\[[^\\]]+\\] )?\\w{1,16} joined the party\\.",
+        "(?:\\[[^\\]]+\\] )?\\w{1,16} has left the party\\.",
+        "You left the party\\.",
+        "(?:\\[[^\\]]+\\] )?\\w{1,16} has been removed from the party\\.",
+        "Kicked (?:\\[[^\\]]+\\] )?\\w{1,16} because they were offline\\.",
+        "You are not in a party right now\\.",
+        "(?:\\[[^\\]]+\\] )?\\w{1,16} invited (?:\\[[^\\]]+\\] )?\\w{1,16} to the party! They have 60 seconds to accept\\.",
+        "(?s)(?:-+\\n)?(?:\\[[^\\]]+\\] )?\\w{1,16} has invited you to join (?:their|(?:\\[[^\\]]+\\] )?\\w{1,16}'s) party!(?:\\n.*)?",
+        "You have joined (?:\\[[^\\]]+\\] )?\\w{1,16}'s party!",
+        "The party invite (?:to|from) (?:\\[[^\\]]+\\] )?\\w{1,16} has expired\\.?",
+        "(?:\\[[^\\]]+\\] )?\\w{1,16} has disconnected, they have 5 minutes to rejoin before they are removed from the party\\.",
+        "(?:\\[[^\\]]+\\] )?\\w{1,16} was removed from your party because they disconnected\\.?",
+        "The party leader, (?:\\[[^\\]]+\\] )?\\w{1,16},? has disconnected, they have 5 minutes to rejoin before the party is disbanded\\.",
+        "(?:\\[[^\\]]+\\] )?\\w{1,16} has disbanded the party!",
+        "The party was disbanded because all invites expired and the party was empty\\.?",
+        "The party was transferred to (?:\\[[^\\]]+\\] )?\\w{1,16} by (?:\\[[^\\]]+\\] )?\\w{1,16}",
+        "(?:\\[[^\\]]+\\] )?\\w{1,16} has promoted (?:\\[[^\\]]+\\] )?\\w{1,16} to Party (?:Leader|Moderator)",
+        "(?:\\[[^\\]]+\\] )?\\w{1,16} is now a Party Moderator",
+        "(?:\\[[^\\]]+\\] )?\\w{1,16} has demoted (?:\\[[^\\]]+\\] )?\\w{1,16} to Party Member",
+        "You can't demote yourself!",
+        "Party Members \\(\\d+\\)",
+        "Party (?:Leader|Moderators|Members): .*",
+        "(?:\\[[^\\]]+\\] )?\\w{1,16} (?:enabled|disabled) (?:Private Game|All Invite)",
+        "The party is now muted\\. ?",
+        "The party is no longer muted\\.",
+        "Only Party Mods, Staff and the Leader will be able to chat\\.",
+        "This party is currently muted\\.",
+        "There are no offline players to remove\\.",
+        "You cannot invite that player(?: since they're not online)?\\.",
+        "You are not allowed to invite players\\.",
+        "Party Leader, (?:\\[[^\\]]+\\] )?\\w{1,16}, summoned you to their server\\.",
+        "You summoned your party of \\d+ to your server\\.",
+        "You summoned (?:\\[[^\\]]+\\] )?\\w{1,16} to your server\\.",
+        "The party leader, (?:\\[[^\\]]+\\] )?\\w{1,16},? warped you to (?:their house|(?:\\[[^\\]]+\\] )?\\w{1,16}'s house)\\.",
+        "SkyBlock Party Warp \\(\\d+ players?\\)",
+        ". (?:\\[[^\\]]+\\] )?\\w{1,16} warped to your server",
+        "Your party can't queue for .+ because .+ isn't online!",
+        "Your party was split for balancing purposes\\.",
+        "You cannot be in a party to play .+!",
+        "You are now in the PARTY channel",
+        "You are not in a party and were moved to the ALL channel\\."
       ],
       "color": 14737632,
       "hovered_color": 16777120,
@@ -94,9 +77,16 @@ something like this:
       "name": "GUILD",
       "unformatted": true,
       "lowercase": false,
-      "starts": [
-        "Guild >",
-        "G >"
+      "regex": [
+        "(?:Guild|G|Officer|O) > .*",
+        "(?:\\[[^\\]]+\\] )?\\w{1,16} joined the guild!",
+        "(?:\\[[^\\]]+\\] )?\\w{1,16} left the guild[.!]",
+        "You left the guild\\.",
+        "(?:\\[[^\\]]+\\] )?\\w{1,16} was kicked from the guild by (?:\\[[^\\]]+\\] )?\\w{1,16}!",
+        "(?:\\[[^\\]]+\\] )?\\w{1,16} has requested to join the Guild!",
+        "Click here to accept or type /guild accept \\w{1,16}!",
+        "(?s)(?:-+\\n)?(?:\\[[^\\]]+\\] )?\\w{1,16} has invited you to join their guild, .+!(?:\\n.*)?",
+        "The guild invite from .+ has expired\\."
       ],
       "color": 14737632,
       "hovered_color": 16777120,
@@ -106,10 +96,11 @@ something like this:
     {
       "enabled": true,
       "name": "PM",
-      "unformatted": false,
+      "unformatted": true,
       "lowercase": false,
       "regex": [
-        "^(?<type>§dTo|§dFrom) (?<prefix>.+): §r(?<message>§7.*)(?:§r)?$"
+        "(?:To|From) (?:\\[[^\\]]+\\] )?\\w{1,16}: .*",
+        "PM [<>] (?:\\[[^\\]]+\\] )?\\w{1,16}: .*"
       ],
       "color": 14737632,
       "hovered_color": 16777120,
@@ -117,12 +108,12 @@ something like this:
       "prefix": "/r "
     }
   ],
-  "version": 6
+  "version": 7
 }
 ```
 
 The `version` property stores the version number of the Chat Tabs JSON file. This should not be touched unless you have
-an older Chat Tab JSON and would like Chatting to automatically migrate to the newer version. The current version is `4`
+an older Chat Tab JSON and would like Chatting to automatically migrate to the newer version. The current version is `7`
 .
 
 The `tabs` property stores all the chat tabs, in the order they should be displayed in. By default, there are 4 chat
@@ -131,8 +122,8 @@ GUILD shows only guild messages, and PM only shows private messages. These can b
 
 ### Tab Syntax
 
-This is the default PARTY chat tab. We will be using this as an example, as it utilizes most of the chat tab features
-that you may want to use.
+This is the PARTY chat tab from Chat Tabs JSON version 6. We will be using this as an example, as it utilizes most of the
+chat tab features that you may want to use.
 
 ```json
 {
@@ -236,6 +227,14 @@ This can be used to automatically send messages in a specific channel in servers
 The `lowercase` property makes the message trigger lowercase.
 
 ## Chat Tabs JSON Changelogs
+
+### Version 7
+- PARTY, GUILD, and PM now match the message without color / formatting codes, using regexes that must match the whole
+  message. Player chat always starts with the sender's name, so it can no longer be mistaken for a party, guild, or
+  private message event, and mods that recolor or shorten these messages no longer break the tabs.
+- GUILD now also shows officer chat and guild events such as joins, leaves, kicks, join requests, and invites.
+- Existing PARTY, GUILD, and PM tabs are only updated if their filters still match a previous default. Customized tabs
+  are left as they are.
 
 ### Version 6 (Chatting 1.4.2 beta5)
 - Changed PM tab to use regex instead of starts and sets `unformatted` to false

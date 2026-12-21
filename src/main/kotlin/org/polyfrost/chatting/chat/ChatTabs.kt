@@ -2,6 +2,7 @@ package org.polyfrost.chatting.chat
 
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonArray
+import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.google.gson.JsonPrimitive
@@ -85,6 +86,7 @@ object ChatTabs {
                     if (chatTabJson.version < 4) applyVersion4Changes(obj)
                     if (chatTabJson.version < 5) applyVersion5Changes(obj)
                     if (chatTabJson.version < 6) applyVersion6Changes(obj)
+                    if (chatTabJson.version < 7) applyVersion7Changes(obj)
                 }
                 chatTabJson.version = ChatTabsJson.VERSION
                 tabFile.writeText(GSON.toJson(chatTabJson))
@@ -165,6 +167,33 @@ object ChatTabs {
         }
     }
 
+    private val FILTER_KEYS = listOf(
+        "unformatted", "lowercase", "starts", "contains", "ends", "equals", "regex",
+        "ignore_starts", "ignore_contains", "ignore_ends", "ignore_equals", "ignore_regex"
+    )
+
+    private val legacyDefaults: Map<String, List<JsonObject>> by lazy {
+        val json = ChatTabs::class.java.getResourceAsStream("/assets/chatting/legacy_chattabs.json")
+            ?.reader()?.use { GSON.fromJson(it, JsonObject::class.java) } ?: return@lazy emptyMap()
+        json.entrySet().associate { (name, variants) -> name to variants.asJsonArray.map { it.asJsonObject } }
+    }
+
+    private fun filtersOf(json: JsonObject): Map<String, JsonElement> = FILTER_KEYS.mapNotNull { key ->
+        val value = json[key]
+        val unset = value == null || value.isJsonNull ||
+            (value.isJsonArray && value.asJsonArray.size() == 0) ||
+            (value.isJsonPrimitive && value.asJsonPrimitive.isBoolean && !value.asBoolean)
+        if (unset) null else key to value
+    }.toMap()
+
+    internal fun applyVersion7Changes(json: JsonObject) {
+        val filters = filtersOf(json)
+        val name = legacyDefaults.entries.firstOrNull { (_, variants) -> variants.any { filtersOf(it) == filters } }?.key ?: return
+        val replacement = GSON.toJsonTree(defaultTabs().first { it.name == name }).asJsonObject
+        FILTER_KEYS.forEach { json.remove(it) }
+        FILTER_KEYS.forEach { key -> replacement[key]?.let { json.add(key, it) } }
+    }
+
     private fun generateNewFile() {
         tabs.clear()
         val jsonObject = JsonObject()
@@ -174,91 +203,94 @@ object ChatTabs {
     }
 
     private fun generateDefaultTabs(): JsonArray {
-        val all = ChatTab(
+        val defaults = defaultTabs()
+        tabs.addAll(defaults)
+        val jsonArray = JsonArray()
+        //~ if =1.8.9 'JsonParser.parseString(' -> 'JsonParser().parse('
+        defaults.forEach { jsonArray.add(JsonParser.parseString(GSON.toJson(it)).asJsonObject) }
+        return jsonArray
+    }
+
+    internal fun defaultTabs(): List<ChatTab> = listOf(
+        ChatTab(
             true, "ALL", unformatted = false, lowercase = false,
             startsWith = null, contains = null, endsWith = null, equals = null, uncompiledRegex = null,
             ignoreStartsWith = null, ignoreContains = null, ignoreEndsWith = null, ignoreEquals = null, uncompiledIgnoreRegex = null,
             color = ChatTab.COLOR, hoveredColor = ChatTab.HOVERED_COLOR, selectedColor = ChatTab.SELECTED_COLOR, prefix = ""
-        )
-        val party = ChatTab(
-            true, "PARTY", unformatted = false, lowercase = false,
-            startsWith = listOf("§r§9Party §8> ", "§r§9P §8> ", "§eThe party was transferred to §r", "§eKicked §r"),
-            contains = listOf("§r§ehas invited you to join their party!"),
-            endsWith = listOf(
-                "§r§eto the party! They have §r§c60 §r§eseconds to accept.§r",
-                "§r§ehas disbanded the party!§r",
-                "§r§ehas disconnected, they have §r§c5 §r§eminutes to rejoin before they are removed from the party.§r",
-                " §r§ejoined the party.§r",
-                " §r§ehas left the party.§r",
-                " §r§ehas been removed from the party.§r",
-                "§r§e because they were offline.§r"
-            ),
-            equals = listOf("§cThe party was disbanded because all invites expired and the party was empty§r"),
-            uncompiledRegex = listOf(
-                "(§r)*(§9Party §8>)+(.*)",
-                "(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+) §r§einvited §r(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+) §r§eto the party! They have §r§c60 §r§eseconds to accept\\.§r",
-                "(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+) §r§ehas left the party\\.§r",
-                "(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+) §r§ejoined the party\\.§r",
-                "§eYou left the party\\.§r",
-                "§eYou have joined §r(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+)'s §r§eparty!§r",
-                "§cThe party was disbanded because all invites expired and the party was empty§r",
-                "§cYou cannot invite that player since they're not online\\.§r",
-                "§eThe party leader, §r(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+)§r§e, warped you to §r(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+)§r§e's house\\.§r",
-                "§eSkyBlock Party Warp §r§7\\([0-9]+ players?\\)§r",
-                "§a. §r(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+)§r§f §r§awarped to your server§r",
-                "§eYou summoned §r(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+)§r§f §r§eto your server\\.§r",
-                "§eThe party leader, §r(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+)§r§e, warped you to their house\\.§r",
-                "(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+) §r§aenabled Private Game§r",
-                "(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+) §r§cdisabled Private Game§r",
-                "§cThe party is now muted\\. §r",
-                "§aThe party is no longer muted\\.§r",
-                "§cThere are no offline players to remove\\.§r",
-                "(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+) §r§ehas been removed from the party\\.§r",
-                "§eThe party was transferred to §r(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+) §r§eby §r(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+)§r",
-                "(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+)§r§e has promoted §r(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+) §r§eto Party Leader§r",
-                "(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+)§r§e has promoted §r(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+) §r§eto Party Moderator§r",
-                "(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+) §r§eis now a Party Moderator§r",
-                "(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+)§r§e has demoted §r(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+) §r§eto Party Member§r",
-                "§cYou can't demote yourself!§r",
-                "§6Party Members \\([0-9]+\\)§r",
-                "§eParty Leader: §r(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+) ?§r(?:§[a-zA-Z0-9]).§r",
-                "§eParty Members: §r(?:(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+)§r(?:§[a-zA-Z0-9]) . §r)+",
-                "§eParty Moderators: §r(?:(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+)§r(?:§[a-zA-Z0-9]) . §r)+",
-                "§eThe party invite to §r(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+) §r§ehas expired§r",
-                "(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+) §r§cdisabled All Invite§r",
-                "(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+) §r§aenabled All Invite§r",
-                "§cYou cannot invite that player\\.§r",
-                "§cYou are not allowed to invite players\\.§r",
-                "§eThe party leader, §r(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+) §r§ehas disconnected, they have §r§c5 §r§eminutes to rejoin before the party is disbanded\\.§r",
-                "(?:(?:§[a-zA-Z0-9])*\\[(?:(?:VIP)|(?:VIP§r§6\\+)|(?:MVP)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+)|(?:MVP(?:§r)?(?:§[a-zA-Z0-9])\\+\\+)|(?:(?:§r)?§fYOUTUBE))(?:§r)?(?:(?:§[a-zA-Z0-9]))?\\] [a-zA-Z0-9_]+|§7[a-zA-Z0-9_]+) §r§ehas disconnected, they have §r§c5 §r§eminutes to rejoin before they are removed from the party.§r",
-                "§cYou are not in a party right now\\.§r",
-                "§cThis party is currently muted\\.§r",
-                "(§r)*(§9P §8>)+(.*)"
-            ),
-            ignoreStartsWith = null, ignoreContains = null, ignoreEndsWith = null, ignoreEquals = null, uncompiledIgnoreRegex = null,
-            color = ChatTab.COLOR, hoveredColor = ChatTab.HOVERED_COLOR, selectedColor = ChatTab.SELECTED_COLOR, prefix = "/pc "
-        )
-        val guild = ChatTab(
-            true, "GUILD", unformatted = true, lowercase = false,
-            startsWith = listOf("Guild >", "G >"),
-            contains = null, endsWith = null, equals = null, uncompiledRegex = null,
-            ignoreStartsWith = null, ignoreContains = null, ignoreEndsWith = null, ignoreEquals = null, uncompiledIgnoreRegex = null,
-            color = ChatTab.COLOR, hoveredColor = ChatTab.HOVERED_COLOR, selectedColor = ChatTab.SELECTED_COLOR, prefix = "/gc "
-        )
-        val pm = ChatTab(
-            true, "PM", unformatted = false, lowercase = false,
-            startsWith = null, contains = null, endsWith = null, equals = null,
-            uncompiledRegex = listOf("^(?<type>§dTo|§dFrom) (?<prefix>.+): §r(?<message>.*)(?:§r)?\$"),
-            ignoreStartsWith = null, ignoreContains = null, ignoreEndsWith = null, ignoreEquals = null, uncompiledIgnoreRegex = null,
-            color = ChatTab.COLOR, hoveredColor = ChatTab.HOVERED_COLOR, selectedColor = ChatTab.SELECTED_COLOR, prefix = "/r "
-        )
-        tabs.add(all)
-        tabs.add(party)
-        tabs.add(guild)
-        tabs.add(pm)
-        val jsonArray = JsonArray()
-        //~ if =1.8.9 'JsonParser.parseString(' -> 'JsonParser().parse('
-        listOf(all, party, guild, pm).forEach { jsonArray.add(JsonParser.parseString(GSON.toJson(it)).asJsonObject) }
-        return jsonArray
-    }
+        ),
+        hypixelTab("PARTY", PARTY_PATTERNS, "/pc "),
+        hypixelTab("GUILD", GUILD_PATTERNS, "/gc "),
+        hypixelTab("PM", PM_PATTERNS, "/r ")
+    )
+
+    private fun hypixelTab(name: String, patterns: List<String>, prefix: String) = ChatTab(
+        true, name, unformatted = true, lowercase = false,
+        startsWith = null, contains = null, endsWith = null, equals = null, uncompiledRegex = patterns,
+        ignoreStartsWith = null, ignoreContains = null, ignoreEndsWith = null, ignoreEquals = null, uncompiledIgnoreRegex = null,
+        color = ChatTab.COLOR, hoveredColor = ChatTab.HOVERED_COLOR, selectedColor = ChatTab.SELECTED_COLOR, prefix = prefix
+    )
+
+    private const val PLAYER = """(?:\[[^\]]+\] )?\w{1,16}"""
+
+    private val PARTY_PATTERNS = listOf(
+        """(?:Party|P) > .*""",
+        """$PLAYER joined the party\.""",
+        """$PLAYER has left the party\.""",
+        """You left the party\.""",
+        """$PLAYER has been removed from the party\.""",
+        """Kicked $PLAYER because they were offline\.""",
+        """You are not in a party right now\.""",
+        """$PLAYER invited $PLAYER to the party! They have 60 seconds to accept\.""",
+        """(?s)(?:-+\n)?$PLAYER has invited you to join (?:their|$PLAYER's) party!(?:\n.*)?""",
+        """You have joined $PLAYER's party!""",
+        """The party invite (?:to|from) $PLAYER has expired\.?""",
+        """$PLAYER has disconnected, they have 5 minutes to rejoin before they are removed from the party\.""",
+        """$PLAYER was removed from your party because they disconnected\.?""",
+        """The party leader, $PLAYER,? has disconnected, they have 5 minutes to rejoin before the party is disbanded\.""",
+        """$PLAYER has disbanded the party!""",
+        """The party was disbanded because all invites expired and the party was empty\.?""",
+        """The party was transferred to $PLAYER by $PLAYER""",
+        """$PLAYER has promoted $PLAYER to Party (?:Leader|Moderator)""",
+        """$PLAYER is now a Party Moderator""",
+        """$PLAYER has demoted $PLAYER to Party Member""",
+        """You can't demote yourself!""",
+        """Party Members \(\d+\)""",
+        """Party (?:Leader|Moderators|Members): .*""",
+        """$PLAYER (?:enabled|disabled) (?:Private Game|All Invite)""",
+        """The party is now muted\. ?""",
+        """The party is no longer muted\.""",
+        """Only Party Mods, Staff and the Leader will be able to chat\.""",
+        """This party is currently muted\.""",
+        """There are no offline players to remove\.""",
+        """You cannot invite that player(?: since they're not online)?\.""",
+        """You are not allowed to invite players\.""",
+        """Party Leader, $PLAYER, summoned you to their server\.""",
+        """You summoned your party of \d+ to your server\.""",
+        """You summoned $PLAYER to your server\.""",
+        """The party leader, $PLAYER,? warped you to (?:their house|$PLAYER's house)\.""",
+        """SkyBlock Party Warp \(\d+ players?\)""",
+        """. $PLAYER warped to your server""",
+        """Your party can't queue for .+ because .+ isn't online!""",
+        """Your party was split for balancing purposes\.""",
+        """You cannot be in a party to play .+!""",
+        """You are now in the PARTY channel""",
+        """You are not in a party and were moved to the ALL channel\."""
+    )
+
+    private val GUILD_PATTERNS = listOf(
+        """(?:Guild|G|Officer|O) > .*""",
+        """$PLAYER joined the guild!""",
+        """$PLAYER left the guild[.!]""",
+        """You left the guild\.""",
+        """$PLAYER was kicked from the guild by $PLAYER!""",
+        """$PLAYER has requested to join the Guild!""",
+        """Click here to accept or type /guild accept \w{1,16}!""",
+        """(?s)(?:-+\n)?$PLAYER has invited you to join their guild, .+!(?:\n.*)?""",
+        """The guild invite from .+ has expired\."""
+    )
+
+    private val PM_PATTERNS = listOf(
+        """(?:To|From) $PLAYER: .*""",
+        """PM [<>] $PLAYER: .*"""
+    )
 }
