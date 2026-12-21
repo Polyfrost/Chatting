@@ -8,6 +8,7 @@ import com.google.gson.JsonPrimitive
 import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
+import org.polyfrost.chatting.compat.ChatTweaksCompat
 import org.polyfrost.chatting.config.ChattingConfig
 import org.polyfrost.chatting.hook.ChatComponentHook
 import kotlin.io.path.createDirectories
@@ -43,7 +44,8 @@ object ChatTabs {
 
     fun shouldRender(message: Component): Boolean {
         if (currentTabs.isEmpty()) return true
-        for (tab in currentTabs) if (tab.shouldRender(message)) return true
+        val content = ChatTweaksCompat.undecorated(message)
+        for (tab in currentTabs) if (tab.shouldRender(content)) return true
         return false
     }
 
