@@ -224,9 +224,7 @@ public class ChatComponentMixin implements ChatComponentHook {
         }
         chatting$currentMessage = guiMessage;
         chatting$headConsumed = false;
-        chatting$pendingHead = ChattingConfig.INSTANCE.getShowChatHeads()
-                ? ChatHeads.INSTANCE.detect(guiMessage.content())
-                : null;
+        chatting$pendingHead = ChatHeads.INSTANCE.detect(guiMessage.content());
         chatting$pendingHideHead = ChattingConfig.INSTANCE.getHideChatHeadOnConsecutiveMessages()
                 && ChatHeads.INSTANCE.sameOwner(chatting$pendingHead, ChatHover.entryOwner((ChatComponent) (Object) this, 0));
         if (!chatting$refreshing) SmoothChat.INSTANCE.start();
@@ -287,9 +285,7 @@ public class ChatComponentMixin implements ChatComponentHook {
         }
         chatting$newLines = 0;
         chatting$headConsumed = false;
-        chatting$pendingHead = ChattingConfig.INSTANCE.getShowChatHeads()
-            ? ChatHeads.INSTANCE.detect(component)
-            : null;
+        chatting$pendingHead = ChatHeads.INSTANCE.detect(component);
         chatting$pendingHideHead = ChattingConfig.INSTANCE.getHideChatHeadOnConsecutiveMessages()
             && ChatHeads.INSTANCE.sameOwner(chatting$pendingHead, ChatHover.entryOwner((ChatComponent) (Object) this, 0));
         if (!chatting$refreshing) SmoothChat.INSTANCE.start();
