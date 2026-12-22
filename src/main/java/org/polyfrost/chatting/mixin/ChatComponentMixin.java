@@ -25,10 +25,10 @@ import org.polyfrost.chatting.chat.ChatButtons;
 import org.polyfrost.chatting.chat.ChatDimensions;
 import org.polyfrost.chatting.chat.ChatHeads;
 import org.polyfrost.chatting.chat.ChatHover;
-import org.polyfrost.chatting.chat.ChatPings;
 import org.polyfrost.chatting.chat.ChatScrolling;
 import org.polyfrost.chatting.chat.ChatSearch;
 import org.polyfrost.chatting.chat.ChatTabs;
+import org.polyfrost.chatting.chat.OwnMessages;
 import org.polyfrost.chatting.chat.RoundedChat;
 import org.polyfrost.chatting.chat.SmoothChat;
 import org.polyfrost.chatting.config.ChattingConfig;
@@ -220,7 +220,7 @@ public class ChatComponentMixin implements ChatComponentHook {
 
     @Inject(method = "addMessageToDisplayQueue", at = @At("HEAD"), cancellable = true)
     private void chatting$detectHead(GuiMessage guiMessage, CallbackInfo ci) {
-        chatting$pendingOwn = ChatPings.INSTANCE.onMessage((Component) guiMessage.content(), chatting$refreshing, false);
+        chatting$pendingOwn = OwnMessages.INSTANCE.shouldHighlight((Component) guiMessage.content());
         if (ChatTabs.INSTANCE.shouldFilter() && !ChatTabs.INSTANCE.shouldRender((Component) guiMessage.content())) {
             ci.cancel();
             return;
@@ -274,7 +274,7 @@ public class ChatComponentMixin implements ChatComponentHook {
     // 1.8.9 adds history and display lines together, so keep filtered messages in history
     @Inject(method = "addMessage(Lnet/minecraft/network/chat/Component;IIZ)V", at = @At("HEAD"), cancellable = true)
     private void chatting$detectHead(Component component, int chatLineId, int updateCounter, boolean displayOnly, CallbackInfo ci) {
-        chatting$pendingOwn = ChatPings.INSTANCE.onMessage(component, chatting$refreshing, chatLineId != 0);
+        chatting$pendingOwn = OwnMessages.INSTANCE.shouldHighlight(component);
         if ((ChatTabs.INSTANCE.shouldFilter() && !ChatTabs.INSTANCE.shouldRender(component))
             || (ChatSearch.INSTANCE.shouldFilter() && !ChatSearch.INSTANCE.matches(component))) {
             chatting$keepInHistory(component, chatLineId, updateCounter, displayOnly);
