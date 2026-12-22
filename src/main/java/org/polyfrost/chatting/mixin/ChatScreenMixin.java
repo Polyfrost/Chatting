@@ -5,6 +5,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 //? if > 1.8.9
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -33,6 +34,7 @@ import org.polyfrost.chatting.chat.Textures;
 import org.polyfrost.chatting.config.ChattingConfig;
 import org.polyfrost.chatting.hook.ChatLineHook;
 import org.polyfrost.chatting.hud.ChatWindowHud;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -97,6 +99,7 @@ public abstract class ChatScreenMixin extends Screen {
     private boolean chatting$altHeld;
 
     @Unique
+    @Nullable
     private List<String> chatting$tooltip;
     @Unique
     private boolean chatting$tooltipFixed;
@@ -164,6 +167,7 @@ public abstract class ChatScreenMixin extends Screen {
     //?}
 
     @Unique
+    @Nullable
     private EditBox chatting$searchBox;
 
     //? if > 1.8.9 {
@@ -364,9 +368,9 @@ public abstract class ChatScreenMixin extends Screen {
         if (!perLine && !cfg.getRightClickCopy()) return;
 
         //? if >=26.2 {
-        ChatComponent chat = minecraft.gui.hud.getChat();
+        ChatComponent chat = Minecraft.getInstance().gui.hud.getChat();
         //?} else {
-        /*ChatComponent chat = minecraft.gui.getChat();
+        /*ChatComponent chat = Minecraft.getInstance().gui.getChat();
         *///?}
         //~ if =1.8.9 '(float) chat.getScale()' -> 'chat.getScale()'
         float chatScale = (float) chat.getScale();
@@ -475,6 +479,7 @@ public abstract class ChatScreenMixin extends Screen {
     }
 
     @Unique
+    @Nullable
     private Component chatting$messageForLine(ChatComponent chat, int lineIndex) {
         //~ if =1.8.9 'GuiMessage.Line' -> 'GuiMessage'
         List<GuiMessage.Line> trimmed = chat.trimmedMessages;
@@ -517,9 +522,9 @@ public abstract class ChatScreenMixin extends Screen {
     private void chatting$globalButtons(Object graphics, int mouseX, int mouseY) {
         ChattingConfig cfg = ChattingConfig.INSTANCE;
         //? if >=26.2 {
-        ChatComponent chat = minecraft.gui.hud.getChat();
+        ChatComponent chat = Minecraft.getInstance().gui.hud.getChat();
         //?} else {
-        /*ChatComponent chat = minecraft.gui.getChat();
+        /*ChatComponent chat = Minecraft.getInstance().gui.getChat();
         *///?}
 
         int x = width - 12;
@@ -605,7 +610,7 @@ public abstract class ChatScreenMixin extends Screen {
 
     @Unique
     private boolean chatting$button(Object g0, Object icon, int localX, int localY, float scale,
-            int mouseX, int mouseY, List<String> tooltip, Runnable action) {
+            int mouseX, int mouseY, @Nullable List<String> tooltip, Runnable action) {
         //? if >=26 {
         GuiGraphicsExtractor graphics = (GuiGraphicsExtractor) g0;
         //?} else {

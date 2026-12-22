@@ -18,6 +18,7 @@ import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
+import com.mojang.renderpearl.api.textures.GpuTexture;
 //? if <26.2
 //import com.mojang.renderpearl.api.vertex.VertexFormat;
 import net.minecraft.client.Minecraft;
@@ -116,7 +117,8 @@ public class GuiRendererMixin implements GuiRendererInterface {
             this.executeDrawRange(() -> "GUI before blur", renderTarget, gpubufferslice, 0, Math.min(this.firstDrawIndexAfterBlur, this.draws.size()));
         }
         if (this.draws.size() > this.firstDrawIndexAfterBlur) {
-            RenderSystem.getDevice().createCommandEncoder().clearDepthTexture(renderTarget.getDepthTexture(), (double) 1.0F);
+            GpuTexture depthTexture = renderTarget.getDepthTexture();
+            if (depthTexture != null) RenderSystem.getDevice().createCommandEncoder().clearDepthTexture(depthTexture, 1.0);
             this.executeDrawRange(() -> "GUI after blur", renderTarget, gpubufferslice, this.firstDrawIndexAfterBlur, this.draws.size());
         }
     }
@@ -153,7 +155,8 @@ public class GuiRendererMixin implements GuiRendererInterface {
             }
 
             if (this.draws.size() > this.firstDrawIndexAfterBlur) {
-                RenderSystem.getDevice().createCommandEncoder().clearDepthTexture(renderTarget.getDepthTexture(), (double) 1.0F);
+                GpuTexture depthTexture = renderTarget.getDepthTexture();
+                if (depthTexture != null) RenderSystem.getDevice().createCommandEncoder().clearDepthTexture(depthTexture, 1.0);
                 this.executeDrawRange(() -> "GUI after blur", renderTarget, gpuBufferSlice, gpubufferslice, gpubuffer, vertexformat$indextype, this.firstDrawIndexAfterBlur, this.draws.size());
             }
         }

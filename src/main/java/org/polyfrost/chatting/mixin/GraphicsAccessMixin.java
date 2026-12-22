@@ -8,6 +8,7 @@ import org.polyfrost.chatting.Chatting;
 import org.polyfrost.chatting.chat.ChatHeads;
 import org.polyfrost.chatting.chat.SmoothChat;
 import org.polyfrost.chatting.config.ChattingConfig;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -28,9 +29,9 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 public class GraphicsAccessMixin {
 
     //? if >=1.21.11 <26 {
-    /*@Unique private GuiGraphics chatting$graphics;
+    /*@Unique @Nullable private GuiGraphics chatting$graphics;
     @Unique private boolean chatting$shift;
-    @Unique private FormattedCharSequence chatting$lineSeq;
+    @Unique @Nullable private FormattedCharSequence chatting$lineSeq;
 
     @Inject(method = "<init>", at = @At("TAIL"))
     private void chatting$captureGraphics(CallbackInfo ci, @Local(argsOnly = true) GuiGraphics graphics) {
@@ -44,9 +45,8 @@ public class GraphicsAccessMixin {
         chatting$shift = false;
         if (!ChattingConfig.INSTANCE.getShowChatHeads()) return;
         PlayerInfo info = ChatHeads.INSTANCE.lookup(seq);
-        boolean hidden = ChatHeads.INSTANCE.isHidden(seq);
-        if (ChatHeads.INSTANCE.shouldDrawHead(info, hidden)) {
-            ChatHeads.INSTANCE.draw(this.chatting$graphics, info, 0, textTop, Math.round(SmoothChat.INSTANCE.fade(seq, opacity) * 255f));
+        if (info != null && chatting$graphics != null && !ChatHeads.INSTANCE.isHidden(seq)) {
+            ChatHeads.INSTANCE.draw(chatting$graphics, info, 0, textTop, Math.round(SmoothChat.INSTANCE.fade(seq, opacity) * 255f));
         }
         chatting$shift = ChatHeads.INSTANCE.shouldOffset(info);
     }
@@ -71,16 +71,18 @@ public class GraphicsAccessMixin {
         index = 0
     )
     private float chatting$fade(float opacity) {
-        return SmoothChat.INSTANCE.fade(chatting$lineSeq, opacity);
+        return chatting$lineSeq == null ? opacity : SmoothChat.INSTANCE.fade(chatting$lineSeq, opacity);
     }
     *///?}
 
     //? if >=26 {
     @Unique
+    @Nullable
     private GuiGraphicsExtractor chatting$graphics;
     @Unique
     private boolean chatting$shift;
     @Unique
+    @Nullable
     private FormattedCharSequence chatting$lineSeq;
 
     @Inject(method = "<init>", at = @At("TAIL"))
@@ -95,9 +97,8 @@ public class GraphicsAccessMixin {
         chatting$shift = false;
         if (!ChattingConfig.INSTANCE.getShowChatHeads()) return;
         PlayerInfo info = ChatHeads.INSTANCE.lookup(seq);
-        boolean hidden = ChatHeads.INSTANCE.isHidden(seq);
-        if (ChatHeads.INSTANCE.shouldDrawHead(info, hidden)) {
-            ChatHeads.INSTANCE.draw(this.chatting$graphics, info, 0, textTop, Math.round(SmoothChat.INSTANCE.fade(seq, opacity) * 255f));
+        if (info != null && chatting$graphics != null && !ChatHeads.INSTANCE.isHidden(seq)) {
+            ChatHeads.INSTANCE.draw(chatting$graphics, info, 0, textTop, Math.round(SmoothChat.INSTANCE.fade(seq, opacity) * 255f));
         }
         chatting$shift = ChatHeads.INSTANCE.shouldOffset(info);
     }
@@ -122,7 +123,7 @@ public class GraphicsAccessMixin {
             index = 0
     )
     private float chatting$fade(float opacity) {
-        return SmoothChat.INSTANCE.fade(chatting$lineSeq, opacity);
+        return chatting$lineSeq == null ? opacity : SmoothChat.INSTANCE.fade(chatting$lineSeq, opacity);
     }
     //?}
 }

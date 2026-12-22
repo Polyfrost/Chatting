@@ -8,6 +8,7 @@ import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
@@ -179,6 +180,7 @@ public class ChatComponentMixin implements ChatComponentHook {
     //?}
 
     @Unique
+    @Nullable
     private PlayerInfo chatting$pendingHead;
     @Unique
     private boolean chatting$pendingHideHead;
@@ -194,6 +196,7 @@ public class ChatComponentMixin implements ChatComponentHook {
 
     //? if > 1.8.9 {
     @Unique
+    @Nullable
     private GuiMessage chatting$currentMessage;
 
     @WrapMethod(method = "addMessageToDisplayQueue")
@@ -546,8 +549,7 @@ public class ChatComponentMixin implements ChatComponentHook {
     private int chatting$drawHead(GuiGraphics graphics, GuiMessage.Line line, int x, int y, int alpha) {
         if (!ChattingConfig.INSTANCE.getShowChatHeads()) return x;
         PlayerInfo info = line.chatting$getPlayerInfo();
-        boolean hidden = line.chatting$isHeadHidden();
-        if (ChatHeads.INSTANCE.shouldDrawHead(info, hidden)) {
+        if (info != null && !line.chatting$isHeadHidden()) {
             ChatHeads.INSTANCE.draw(graphics, info, x, y, alpha);
         }
         return ChatHeads.INSTANCE.shouldOffset(info) ? x + 10 : x;
@@ -634,8 +636,7 @@ public class ChatComponentMixin implements ChatComponentHook {
     private float chatting$drawHead(GuiMessage line, float x, float y, int alpha) {
         if (!ChattingConfig.INSTANCE.getShowChatHeads()) return x;
         PlayerInfo info = line.chatting$getPlayerInfo();
-        boolean hidden = line.chatting$isHeadHidden();
-        if (ChatHeads.INSTANCE.shouldDrawHead(info, hidden)) {
+        if (info != null && !line.chatting$isHeadHidden()) {
             ChatHeads.INSTANCE.draw(new GuiGraphics(), info, (int) x, (int) y, alpha);
             // heads leave blending off
             GlStateManager.enableBlend();
@@ -656,10 +657,9 @@ public class ChatComponentMixin implements ChatComponentHook {
         if (minecraft.screen instanceof ChatScreen && chatting$highlighted(bottom)) {
             color = ChattingConfig.INSTANCE.getHoveredChatBackgroundColor().getArgb();
         }
-        boolean rounded = ChattingConfig.INSTANCE.getRoundedChatCorners();
         int lineIndex = -bottom / 9;
-        int[] bounds = rounded ? chatting$roundedBounds(ticks) : null;
-        RoundedChat.fill(GuiElement::fill, RoundedChat.scaler(new PoseStack()), left, top, right, bottom, color, rounded && lineIndex == bounds[1], rounded && lineIndex == bounds[0]);
+        int[] bounds = ChattingConfig.INSTANCE.getRoundedChatCorners() ? chatting$roundedBounds(ticks) : null;
+        RoundedChat.fill(GuiElement::fill, RoundedChat.scaler(new PoseStack()), left, top, right, bottom, color, bounds != null && lineIndex == bounds[1], bounds != null && lineIndex == bounds[0]);
         // vanilla's fill still runs for other mods, but transparent so only the rounded fill shows
         original.call(left, top, right, bottom, vanillaColor & 0x00FFFFFF);
     }

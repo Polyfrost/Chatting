@@ -52,8 +52,6 @@ object ChatHeads {
 
     fun lookup(content: FormattedCharSequence): PlayerInfo? = headLines[content]
 
-    fun shouldDrawHead(info: PlayerInfo?, hidden: Boolean): Boolean = info != null && !hidden
-
     private const val SHADOW_OFFSET = 1
 
     private fun isNormalShadow(): Boolean = ChattingConfig.chatHeadShadow == 1

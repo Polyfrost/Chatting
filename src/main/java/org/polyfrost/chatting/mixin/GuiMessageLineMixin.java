@@ -6,7 +6,7 @@ import net.minecraft.client.multiplayer.chat.GuiMessage;
 /*import net.minecraft.client.GuiMessage;
 *///?}
 import net.minecraft.client.multiplayer.PlayerInfo;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.polyfrost.chatting.hook.ChatLineHook;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
