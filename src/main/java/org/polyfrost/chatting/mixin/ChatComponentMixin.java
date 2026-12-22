@@ -38,6 +38,7 @@ import org.polyfrost.chatting.hook.ChatComponentHook;
 import org.polyfrost.chatting.hook.ChatLineHook;
 import org.polyfrost.chatting.hud.ChatPreview;
 import org.polyfrost.chatting.hud.ChatWindowHud;
+import org.polyfrost.lint.annotations.AllowInjector;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -91,9 +92,9 @@ public class ChatComponentMixin implements ChatComponentHook {
 
     //? if = 1.8.9 {
     /*// 1.8.9 render has no focused parameter
-    @WrapMethod(method = "isChatFocused")
-    private boolean chatting$inline$peek(Operation<Boolean> original) {
-        return Chatting.INSTANCE.getPeeking() || original.call();
+    @Inject(method = "isChatFocused", at = @At("HEAD"), cancellable = true)
+    private void chatting$peek(CallbackInfoReturnable<Boolean> cir) {
+        if (Chatting.INSTANCE.getPeeking()) cir.setReturnValue(true);
     }
     *///?} elif <=1.21.10 {
     /*@ModifyVariable(method = "render", at = @At("HEAD"), argsOnly = true, ordinal = 0)
@@ -115,21 +116,22 @@ public class ChatComponentMixin implements ChatComponentHook {
     }
     //?}
 
-    @WrapMethod(method = "getWidth()I")
-    private int chatting$inline$width(Operation<Integer> original) {
-        return ChattingConfig.INSTANCE.getCustomChatWidth() ? ChatDimensions.width() : original.call();
+    @Inject(method = "getWidth()I", at = @At("HEAD"), cancellable = true)
+    private void chatting$width(CallbackInfoReturnable<Integer> cir) {
+        if (ChattingConfig.INSTANCE.getCustomChatWidth()) cir.setReturnValue(ChatDimensions.width());
     }
 
-    @WrapMethod(method = "getHeight()I")
-    private int chatting$inline$height(Operation<Integer> original) {
+    @Inject(method = "getHeight()I", at = @At("HEAD"), cancellable = true)
+    private void chatting$height(CallbackInfoReturnable<Integer> cir) {
         boolean focused = ((ChatComponent) (Object) this).isChatFocused();
         boolean peeking = Chatting.INSTANCE.getPeeking() && !focused;
-        if (!peeking && !ChattingConfig.INSTANCE.getCustomChatHeight()) return original.call();
-        return ChatDimensions.height(focused || peeking);
+        if (!peeking && !ChattingConfig.INSTANCE.getCustomChatHeight()) return;
+        cir.setReturnValue(ChatDimensions.height(focused || peeking));
     }
 
     //? if >=1.21.11 <26 {
-    /*@WrapMethod(method = "render(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/gui/Font;IIIZZ)V")
+    /*@AllowInjector.OriginalCall(reason = "Has to restore the pose and preview lines afterwards, even if another mod cancels at HEAD")
+    @WrapMethod(method = "render(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/gui/Font;IIIZZ)V")
     private void chatting$inline$chatWindow(GuiGraphics graphics, Font font, int ticks, int mouseX, int mouseY, boolean focused, boolean changeCursor, Operation<Void> original) {
         if (ChatWindowHud.shouldHideForVisibility(((ChatComponent) (Object) this).isChatFocused())) return;
         chatting$installPreview();
@@ -152,6 +154,7 @@ public class ChatComponentMixin implements ChatComponentHook {
         if (posed) graphics.pose().popMatrix();
     }
     *///?} elif >=26 {
+    @AllowInjector.OriginalCall(reason = "Has to restore the pose and preview lines afterwards, even if another mod cancels at HEAD")
     //~ if >=26.4 'Font;IIIL' -> 'Font;IL'
     @WrapMethod(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;ILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;Z)V")
     //~ if >=26.4 'ticks, int mouseX, int mouseY, ChatComponent' -> 'ticks, ChatComponent'
@@ -199,11 +202,14 @@ public class ChatComponentMixin implements ChatComponentHook {
     @Nullable
     private GuiMessage chatting$currentMessage;
 
-    @WrapMethod(method = "addMessageToDisplayQueue")
-    private void chatting$detectHead(GuiMessage guiMessage, Operation<Void> original) {
+    @Inject(method = "addMessageToDisplayQueue", at = @At("HEAD"), cancellable = true)
+    private void chatting$detectHead(GuiMessage guiMessage, CallbackInfo ci) {
         chatting$pendingOwn = OwnMessages.INSTANCE.shouldHighlight(guiMessage.content());
-        if (ChatTabs.INSTANCE.shouldFilter() && !ChatTabs.INSTANCE.shouldRender(guiMessage.content())) return;
-        if (ChatSearch.INSTANCE.shouldFilter() && !ChatSearch.INSTANCE.matches(guiMessage.content())) return;
+        if ((ChatTabs.INSTANCE.shouldFilter() && !ChatTabs.INSTANCE.shouldRender(guiMessage.content()))
+                || (ChatSearch.INSTANCE.shouldFilter() && !ChatSearch.INSTANCE.matches(guiMessage.content()))) {
+            ci.cancel();
+            return;
+        }
         chatting$currentMessage = guiMessage;
         chatting$headConsumed = false;
         chatting$pendingHead = ChattingConfig.INSTANCE.getShowChatHeads()
@@ -215,7 +221,6 @@ public class ChatComponentMixin implements ChatComponentHook {
         chatting$addingMessage = true;
         chatting$scrollPosBefore = chatScrollbarPos;
         OwnMessages.styling = chatting$pendingOwn;
-        original.call(guiMessage);
     }
 
     @ModifyExpressionValue(method = "addMessageToDisplayQueue", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/Mth;floor(D)I"))
@@ -249,12 +254,13 @@ public class ChatComponentMixin implements ChatComponentHook {
     private int chatting$newLines;
 
     // 1.8.9 adds history and display lines together, so keep filtered messages in history
-    @WrapMethod(method = "addMessage(Lnet/minecraft/network/chat/Component;IIZ)V")
-    private void chatting$detectHead(Component component, int chatLineId, int updateCounter, boolean displayOnly, Operation<Void> original) {
+    @Inject(method = "addMessage(Lnet/minecraft/network/chat/Component;IIZ)V", at = @At("HEAD"), cancellable = true)
+    private void chatting$detectHead(Component component, int chatLineId, int updateCounter, boolean displayOnly, CallbackInfo ci) {
         chatting$pendingOwn = OwnMessages.INSTANCE.shouldHighlight(component);
         if ((ChatTabs.INSTANCE.shouldFilter() && !ChatTabs.INSTANCE.shouldRender(component))
             || (ChatSearch.INSTANCE.shouldFilter() && !ChatSearch.INSTANCE.matches(component))) {
             chatting$keepInHistory(component, chatLineId, updateCounter, displayOnly);
+            ci.cancel();
             return;
         }
         chatting$newLines = 0;
@@ -267,7 +273,6 @@ public class ChatComponentMixin implements ChatComponentHook {
         if (!chatting$refreshing) SmoothChat.INSTANCE.start();
         chatting$addingMessage = true;
         chatting$scrollPosBefore = chatScrollbarPos;
-        original.call(component, chatLineId, updateCounter, displayOnly);
     }
 
     @Unique
@@ -413,6 +418,7 @@ public class ChatComponentMixin implements ChatComponentHook {
     /*@Unique
     private int chatting$visibleLines;
 
+    @AllowInjector.OriginalCall(reason = "Has to restore the pose and preview lines afterwards, even if another mod cancels at HEAD")
     @WrapMethod(method = "render")
     private void chatting$inline$chatWindow(GuiGraphics graphics, int tick, int mouseX, int mouseY, boolean focused, Operation<Void> original) {
         if (ChatWindowHud.shouldHideForVisibility(((ChatComponent) (Object) this).isChatFocused())) return;
@@ -481,7 +487,8 @@ public class ChatComponentMixin implements ChatComponentHook {
         return ChatWindowHud.mapMouseY(y);
     }
     *///?} elif = 1.8.9 {
-    /*@WrapMethod(method = "render")
+    /*@AllowInjector.OriginalCall(reason = "Has to restore the pose and preview lines afterwards, even if another mod cancels at HEAD")
+    @WrapMethod(method = "render")
     private void chatting$inline$chatWindow(int ticks, Operation<Void> original) {
         if (ChatWindowHud.shouldHideForVisibility(((ChatComponent) (Object) this).isChatFocused())) return;
         chatting$installPreview();

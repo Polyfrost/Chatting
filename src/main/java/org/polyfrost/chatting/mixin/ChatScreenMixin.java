@@ -1,6 +1,5 @@
 package org.polyfrost.chatting.mixin;
 
-import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -785,53 +784,47 @@ public abstract class ChatScreenMixin extends Screen {
     //?}
 
     //? if >=1.21.10 {
-    @WrapMethod(method = "mouseClicked")
-    private boolean chatting$clickTabs(MouseButtonEvent event, boolean doubleClick, Operation<Boolean> original) {
-        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && ChatTabsRenderer.INSTANCE.click(event.x(), event.y(), event.hasShiftDown())) return true;
-        return original.call(event, doubleClick);
+    @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
+    private void chatting$clickTabs(MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && ChatTabsRenderer.INSTANCE.click(event.x(), event.y(), event.hasShiftDown())) cir.setReturnValue(true);
     }
     //?} elif > 1.8.9 {
-    /*@WrapMethod(method = "mouseClicked")
-    private boolean chatting$clickTabs(double mouseX, double mouseY, int button, Operation<Boolean> original) {
-        if (button == InputConstants.MOUSE_BUTTON_LEFT && ChatTabsRenderer.INSTANCE.click(mouseX, mouseY, Screen.hasShiftDown())) return true;
-        return original.call(mouseX, mouseY, button);
+    /*@Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
+    private void chatting$clickTabs(double mouseX, double mouseY, int button, CallbackInfoReturnable<Boolean> cir) {
+        if (button == InputConstants.MOUSE_BUTTON_LEFT && ChatTabsRenderer.INSTANCE.click(mouseX, mouseY, Screen.hasShiftDown())) cir.setReturnValue(true);
     }
     *///?} else {
-    /*@WrapMethod(method = "mouseClicked")
-    private void chatting$clickTabs(int mouseX, int mouseY, int button, Operation<Void> original) {
-        if (Platform.compatibility().keys().mouseFromNative(button) == InputConstants.MOUSE_BUTTON_LEFT && ChatTabsRenderer.INSTANCE.click(mouseX, mouseY, Screen.hasShiftDown())) return;
-        original.call(mouseX, mouseY, button);
+    /*@Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
+    private void chatting$clickTabs(int mouseX, int mouseY, int button, CallbackInfo ci) {
+        if (Platform.compatibility().keys().mouseFromNative(button) == InputConstants.MOUSE_BUTTON_LEFT && ChatTabsRenderer.INSTANCE.click(mouseX, mouseY, Screen.hasShiftDown())) ci.cancel();
     }
     *///?}
 
     // swallow enter and up down while the search box is focused so they do not act on the hidden vanilla input
     //? if >=1.21.10 {
-    @WrapMethod(method = "keyPressed")
-    private boolean chatting$suppressSearchKeys(KeyEvent event, Operation<Boolean> original) {
-        if (chatting$searchBox != null && chatting$searchBox.isFocused()) {
-            int key = event.key();
-            if (event.isConfirmation() || key == InputConstants.KEY_DOWN || key == InputConstants.KEY_UP) return true;
-        }
-        return original.call(event);
+    @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
+    private void chatting$suppressSearchKeys(KeyEvent event, CallbackInfoReturnable<Boolean> cir) {
+        if (chatting$searchBox == null || !chatting$searchBox.isFocused()) return;
+        int key = event.key();
+        if (event.isConfirmation() || key == InputConstants.KEY_DOWN || key == InputConstants.KEY_UP) cir.setReturnValue(true);
     }
     //?} elif > 1.8.9 {
-    /*@WrapMethod(method = "keyPressed")
-    private boolean chatting$suppressSearchKeys(int keyCode, int scanCode, int modifiers, Operation<Boolean> original) {
-        if (chatting$searchBox != null && chatting$searchBox.isFocused() && (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER
-                || keyCode == InputConstants.KEY_DOWN || keyCode == InputConstants.KEY_UP)) return true;
-        return original.call(keyCode, scanCode, modifiers);
+    /*@Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
+    private void chatting$suppressSearchKeys(int keyCode, int scanCode, int modifiers, CallbackInfoReturnable<Boolean> cir) {
+        if (chatting$searchBox == null || !chatting$searchBox.isFocused()) return;
+        if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER
+                || keyCode == InputConstants.KEY_DOWN || keyCode == InputConstants.KEY_UP) cir.setReturnValue(true);
     }
     *///?} else {
     /*// the focused search box takes every key but escape
-    @WrapMethod(method = "keyPressed")
-    private void chatting$suppressSearchKeys(char chr, int keyCode, Operation<Void> original) {
+    @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
+    private void chatting$suppressSearchKeys(char chr, int keyCode, CallbackInfo ci) {
         Keys keys = Platform.compatibility().keys();
         if (chatting$searchBox != null && chatting$searchBox.isFocused() && keys.keyFromNative(keyCode) != keys.getKeyEscape()) {
             chatting$searchBox.keyPressed(chr, keyCode);
             ChatSearch.INSTANCE.setQuery(chatting$searchBox.getValue());
-            return;
+            ci.cancel();
         }
-        original.call(chr, keyCode);
     }
     *///?}
 }
