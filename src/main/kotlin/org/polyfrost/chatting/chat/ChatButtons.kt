@@ -24,12 +24,21 @@ object ChatButtons {
         return count
     }
 
+    // PolyPlus calls this by reflection to place its emoji button
+    @JvmStatic
+    fun globalButtonCount(): Int {
+        var count = 0
+        if (ChattingConfig.chatScreenshot) count++
+        if (ChattingConfig.chatDeleteHistory) count++
+        if (ChattingConfig.chatSearch) count++
+        return count
+    }
+
     @JvmStatic
     fun hasPerLineButtons(): Boolean = perLineButtonCount() > 0
 
     @JvmStatic
-    fun hasGlobalButtons(): Boolean =
-        ChattingConfig.chatScreenshot || ChattingConfig.chatDeleteHistory || ChattingConfig.chatSearch
+    fun hasGlobalButtons(): Boolean = globalButtonCount() > 0
 
     fun perLineButtonsWidth(): Int {
         val count = perLineButtonCount()
