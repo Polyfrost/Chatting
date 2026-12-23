@@ -7,6 +7,7 @@ import com.google.gson.JsonPrimitive
 import net.minecraft.network.chat.Component
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
+import org.polyfrost.chatting.chat.ChatTab
 import org.polyfrost.chatting.chat.ChatTabs
 //? if = 1.8.9
 //import net.minecraft.text.LiteralText
@@ -165,5 +166,25 @@ class ChatTabsTest {
         val before = tab.toString()
         ChatTabs.applyVersion7Changes(tab)
         Assertions.assertEquals(before, tab.toString())
+    }
+
+    private fun savedTab(json: String): ChatTab = gson.fromJson(json, ChatTab::class.java).also { it.initialize() }
+
+    private fun ChatTab.shows(text: String): Boolean =
+        //~ if =1.8.9 'Component.literal(' -> 'LiteralText('
+        shouldRender(Component.literal(text))
+
+    @Test
+    fun `saved tabs with missing fields still filter`() {
+        val everything = savedTab("""{"enabled": true, "name": "ALL"}""")
+        Assertions.assertTrue(everything.shows("hello"))
+
+        val onlyRegex = savedTab("""{"enabled": true, "name": "A", "unformatted": true, "regex": ["a.*"]}""")
+        Assertions.assertTrue(onlyRegex.shows("abc"))
+        Assertions.assertFalse(onlyRegex.shows("xyz"))
+
+        val onlyIgnoreRegex = savedTab("""{"enabled": true, "name": "B", "unformatted": true, "ignore_regex": ["a.*"]}""")
+        Assertions.assertFalse(onlyIgnoreRegex.shows("abc"))
+        Assertions.assertTrue(onlyIgnoreRegex.shows("xyz"))
     }
 }
