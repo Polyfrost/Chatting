@@ -5,6 +5,7 @@ mod.description = "Bringing a fresh look to the Minecraft chat, with various imp
 
 publish.modrinth = "8pJYUDNi"
 publish.curseforge = "1147241"
+publish.github = "Polyfrost/Chatting"
 
 ["1.8.9"]
 deps.osl = "0.21.0"
