@@ -38,7 +38,6 @@ import org.polyfrost.chatting.hook.ChatComponentHook;
 import org.polyfrost.chatting.hook.ChatLineHook;
 import org.polyfrost.chatting.hud.ChatPreview;
 import org.polyfrost.chatting.hud.ChatWindowHud;
-import org.polyfrost.lint.annotations.AllowInjector;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -130,10 +129,8 @@ public class ChatComponentMixin implements ChatComponentHook {
     }
 
     //? if >=1.21.11 <26 {
-    /*@AllowInjector.OriginalCall(reason = "Has to restore the pose and preview lines afterwards, even if another mod cancels at HEAD")
-    @WrapMethod(method = "render(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/gui/Font;IIIZZ)V")
+    /*@WrapMethod(method = "render(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/gui/Font;IIIZZ)V")
     private void chatting$inline$chatWindow(GuiGraphics graphics, Font font, int ticks, int mouseX, int mouseY, boolean focused, boolean changeCursor, Operation<Void> original) {
-        if (ChatWindowHud.shouldHideForVisibility(((ChatComponent) (Object) this).isChatFocused())) return;
         ChatScrolling.INSTANCE.step(chatScrollbarPos);
         boolean hud = ChatWindowHud.isActive();
         float smoothDy = ChatWindowHud.isEditing() ? 0f : SmoothChat.INSTANCE.translateY(chatScrollbarPos > 0);
@@ -153,17 +150,19 @@ public class ChatComponentMixin implements ChatComponentHook {
         if (posed) graphics.pose().popMatrix();
     }
 
-    @Inject(method = "render(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/gui/Font;IIIZZ)V", at = @At("HEAD"))
-    private void chatting$prepareLines(CallbackInfo ci) {
+    @Inject(method = "render(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/gui/Font;IIIZZ)V", at = @At("HEAD"), cancellable = true)
+    private void chatting$beginChat(CallbackInfo ci) {
+        if (ChatWindowHud.shouldHideForVisibility(((ChatComponent) (Object) this).isChatFocused())) {
+            ci.cancel();
+            return;
+        }
         chatting$installPreview();
     }
     *///?} elif >=26 {
-    @AllowInjector.OriginalCall(reason = "Has to restore the pose and preview lines afterwards, even if another mod cancels at HEAD")
     //~ if >=26.4 'Font;IIIL' -> 'Font;IL'
     @WrapMethod(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;ILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;Z)V")
     //~ if >=26.4 'ticks, int mouseX, int mouseY, ChatComponent' -> 'ticks, ChatComponent'
     private void chatting$inline$chatWindow(GuiGraphicsExtractor graphics, Font font, int ticks, ChatComponent.DisplayMode mode, boolean changeCursor, Operation<Void> original) {
-        if (ChatWindowHud.shouldHideForVisibility(((ChatComponent) (Object) this).isChatFocused())) return;
         ChatScrolling.INSTANCE.step(chatScrollbarPos);
         boolean hud = ChatWindowHud.isActive();
         float smoothDy = ChatWindowHud.isEditing() ? 0f : SmoothChat.INSTANCE.translateY(chatScrollbarPos > 0);
@@ -185,8 +184,12 @@ public class ChatComponentMixin implements ChatComponentHook {
     }
 
     //~ if >=26.4 'Font;IIIL' -> 'Font;IL'
-    @Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;ILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;Z)V", at = @At("HEAD"))
-    private void chatting$prepareLines(CallbackInfo ci) {
+    @Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;ILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;Z)V", at = @At("HEAD"), cancellable = true)
+    private void chatting$beginChat(CallbackInfo ci) {
+        if (ChatWindowHud.shouldHideForVisibility(((ChatComponent) (Object) this).isChatFocused())) {
+            ci.cancel();
+            return;
+        }
         chatting$installPreview();
     }
     //?}
@@ -362,7 +365,7 @@ public class ChatComponentMixin implements ChatComponentHook {
     //~ if =1.8.9 'GuiMessage.Line' -> 'GuiMessage'
     private final List<GuiMessage.Line> chatting$previewBackup = new ArrayList<>();
 
-    // called from a HEAD inject, because ChatTweaks may rewrap the real lines in its own one first
+    // runs at HEAD so ChatTweaks can rewrap the real lines first, and the render wrap restores them even if another mod cancels
     @Unique
     private void chatting$installPreview() {
         if (!ChatWindowHud.isEditing()) return;
@@ -428,10 +431,8 @@ public class ChatComponentMixin implements ChatComponentHook {
     /*@Unique
     private int chatting$visibleLines;
 
-    @AllowInjector.OriginalCall(reason = "Has to restore the pose and preview lines afterwards, even if another mod cancels at HEAD")
     @WrapMethod(method = "render")
     private void chatting$inline$chatWindow(GuiGraphics graphics, int tick, int mouseX, int mouseY, boolean focused, Operation<Void> original) {
-        if (ChatWindowHud.shouldHideForVisibility(((ChatComponent) (Object) this).isChatFocused())) return;
         ChatScrolling.INSTANCE.step(chatScrollbarPos);
         boolean hud = ChatWindowHud.isActive();
         float smoothDy = ChatWindowHud.isEditing() ? 0f : SmoothChat.INSTANCE.translateY(chatScrollbarPos > 0);
@@ -451,8 +452,12 @@ public class ChatComponentMixin implements ChatComponentHook {
         if (posed) graphics.pose().popPose();
     }
 
-    @Inject(method = "render", at = @At("HEAD"))
-    private void chatting$prepareLines(GuiGraphics graphics, int tick, int mouseX, int mouseY, boolean focused, CallbackInfo ci) {
+    @Inject(method = "render", at = @At("HEAD"), cancellable = true)
+    private void chatting$beginChat(GuiGraphics graphics, int tick, int mouseX, int mouseY, boolean focused, CallbackInfo ci) {
+        if (ChatWindowHud.shouldHideForVisibility(((ChatComponent) (Object) this).isChatFocused())) {
+            ci.cancel();
+            return;
+        }
         chatting$installPreview();
         // the peek ModifyVariable may run after this, so the same OR is applied here
         chatting$visibleLines = chatting$countVisibleLines(tick,
@@ -501,10 +506,8 @@ public class ChatComponentMixin implements ChatComponentHook {
         return ChatWindowHud.mapMouseY(y);
     }
     *///?} elif = 1.8.9 {
-    /*@AllowInjector.OriginalCall(reason = "Has to restore the pose and preview lines afterwards, even if another mod cancels at HEAD")
-    @WrapMethod(method = "render")
+    /*@WrapMethod(method = "render")
     private void chatting$inline$chatWindow(int ticks, Operation<Void> original) {
-        if (ChatWindowHud.shouldHideForVisibility(((ChatComponent) (Object) this).isChatFocused())) return;
         ChatScrolling.INSTANCE.step(chatScrollbarPos);
         GlStateManager.pushMatrix();
         // vanilla draws chat 28px above the bottom edge, lift it to modern's 40
@@ -524,8 +527,12 @@ public class ChatComponentMixin implements ChatComponentHook {
         GlStateManager.popMatrix();
     }
 
-    @Inject(method = "render", at = @At("HEAD"))
-    private void chatting$prepareLines(CallbackInfo ci) {
+    @Inject(method = "render", at = @At("HEAD"), cancellable = true)
+    private void chatting$beginChat(CallbackInfo ci) {
+        if (ChatWindowHud.shouldHideForVisibility(((ChatComponent) (Object) this).isChatFocused())) {
+            ci.cancel();
+            return;
+        }
         chatting$installPreview();
     }
 
