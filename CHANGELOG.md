@@ -34,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Made setting names and descriptions easier to understand
+- Updated the example messages in the chat preview
 
 ### Fixed
 
