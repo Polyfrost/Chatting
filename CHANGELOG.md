@@ -1,3 +1,6 @@
+## Unreleased changes
+- Improved how the own message highlight detects your messages
+
 ## 3.2.10
 - Added an own message highlight, with options for the background color, text color and bold text
 - Added input box settings for the background color, opacity and rounded corners

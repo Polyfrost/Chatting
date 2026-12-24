@@ -15,18 +15,24 @@ import java.util.Optional
 import net.minecraft.text.TranslatableText
 *///?}
 
+// ChatTweaks' OwnMessages follows the same rules for its mention ping, so change both together
 object OwnMessages {
 
-    private val OUTGOING_WHISPER = Regex("^(?:To (?:\\[[^\\]]+] )?\\w{1,16}: |\\[me -> )")
-    private val INCOMING_WHISPER = Regex("^\\[[^:]+ -> me] ")
-    private val ANGLE_SENDER = Regex("^(?:\\[[^\\]]+] *)*<([^>]+)> ")
-    private val TRAILING_TAGS = Regex("(\\s*\\[[^\\]]*])*\\s*$")
-    private val SENDER = Regex("^(?:[\\w-]+ > )?(?:\\[[^\\]]+] *|[^\\w\\s\\[][^\\w\\s]* )*(\\w{1,16})$")
+    // the repeated groups are possessive (*+) so a long run of tags or spaces cannot overflow the stack or stall
+    private val OUTGOING_WHISPER = Regex("^(?:To (?:\\[[^]]+] )?\\w{1,16}: |You whisper to |\\[me -> )")
+    private val INCOMING_WHISPER = Regex("^\\[(?:\\[[^]]+] *)*+[^:]+ -> me] ")
+    private val ANGLE_SENDER = Regex("^(?:\\[[^]]+] *)*+<([^>]+)> ")
+    private val EMOTE_SENDER = Regex("^\\* ((?:\\[[^]]+] *)*+[^\\w\\s\\[]*\\w{1,16}) ")
+    // "Guild > [MVP+] ~Steve ★ [GM]: "
+    private val SENDER = Regex("^(?:From |[\\w-]+ ?[>»] )?(?:\\[[^]]+] *|[^\\w\\s\\[][^\\w\\s]* )*+[^\\w\\s\\[]*(\\w{1,16})\\s*+[^\\w\\s\\[:»]*(?:\\s*+\\[[^]]*])*+\\s*+: ")
+    // the first and last word before the separator, as in "GOLD Steve: " and "Steve BEDFIGHT MASTER: "
+    private val OUTER_WORDS = Regex("^(?:\\[[^]]*]|[^\\w\\[:».,!?'\\n]|[:»](?! ))*+(\\w*+)(?:\\[[^]]*]|(\\w++)|[^\\w\\[:».,!?'\\n]|[:»](?! ))*+(?:: |» )")
 
     private val VANILLA_SENDER = mapOf(
         "chat.type.text" to 0,
         "chat.type.emote" to 0,
         "chat.type.announcement" to 0,
+        "commands.message.display.incoming" to 0,
         "chat.type.team.text" to 1,
         "chat.type.team.sent" to 1,
     )
@@ -42,22 +48,22 @@ object OwnMessages {
     fun isOwn(message: Component, name: String): Boolean {
         val (key, args) = translation(message) ?: return isOwn(message.string, name)
         if (key == "commands.message.display.outgoing") return true
-        val senderIndex = VANILLA_SENDER[key] ?: return isOwn(message.string, name)
-        val sender = args.getOrNull(senderIndex) ?: return false
-        val senderName = (sender as? Component)?.style?.insertion ?: senderName(plain(sender))
-        return senderName.equals(name, ignoreCase = true)
+        val sender = VANILLA_SENDER[key]?.let { args.getOrNull(it) } ?: return isOwn(message.string, name)
+        // team prefixes and nicknames change the text, but vanilla keeps the username in the insertion
+        val username = (sender as? Component)?.style?.insertion ?: return isOwn(plain(sender) + ": ", name)
+        return username.equals(name, ignoreCase = true)
     }
 
     fun isOwn(raw: String, name: String): Boolean {
         val text = plain(raw)
         if (OUTGOING_WHISPER.containsMatchIn(text)) return true
         if (INCOMING_WHISPER.containsMatchIn(text)) return false
-        val prefix = ANGLE_SENDER.find(text)?.groupValues?.get(1) ?: text.substringBefore(": ", "")
-        return senderName(prefix).equals(name, ignoreCase = true)
+        // turns "<Steve> hi" and "* Steve waves" into "Steve: hi" and "Steve: waves"
+        val line = EMOTE_SENDER.replace(ANGLE_SENDER.replace(text, "$1: "), "$1: ")
+        return sequenceOf(OUTER_WORDS, SENDER).any { pattern ->
+            pattern.find(line)?.groupValues.orEmpty().drop(1).any { it.equals(name, ignoreCase = true) }
+        }
     }
-
-    private fun senderName(prefix: String): String? =
-        SENDER.matchEntire(TRAILING_TAGS.replace(prefix, "").trimStart())?.groupValues?.get(1)
 
     private fun plain(value: Any): String {
         val text = (value as? Component)?.string ?: value.toString()
