@@ -92,6 +92,19 @@ object ChattingConfig : Config(
     )
     var underlinedLinks = false
 
+    @Switch(
+        title = "Highlight Own Messages", category = "Own Messages",
+        description = "Highlight the background of messages you send."
+    )
+    var highlightOwnMessages = false
+        get() = modEnabled && field
+
+    @Color(
+        title = "Own Message Color", category = "Own Messages",
+        description = "The background color of your own messages. Opacity stacks with Minecraft's own chat background opacity."
+    )
+    var ownMessageColor = PolyColor.rgba(40, 90, 140, 255)
+
     @Include
     var chatWindowMoved = false
 
@@ -410,6 +423,7 @@ object ChattingConfig : Config(
 
     init {
         addDependency("rightClickCopyCtrl", "rightClickCopy")
+        addDependency("ownMessageColor", "highlightOwnMessages")
         addDependency("chatCornerRadius", "roundedChatCorners")
         addDependency("unfocusedChatBackgroundColor", "separateUnfocusedBackground")
         addDependency("fadeTime", "fade")
@@ -441,6 +455,7 @@ object ChattingConfig : Config(
             ChatDimensions.refresh()
         }
         addCallback("peekMode") { Chatting.peeking = false }
+        addCallback("highlightOwnMessages") { ChatDimensions.refresh() }
         addCallback("showChatHeads") { ChatHeadsCompat.reevaluate(); ChatDimensions.refresh() }
         addCallback("offsetNonPlayerMessages") { ChatDimensions.refresh() }
         addCallback("smoothChat") { ChatImpressiveAnimationCompat.reevaluate() }
