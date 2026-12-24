@@ -477,6 +477,7 @@ public abstract class ChatScreenMixin extends Screen {
         //~ if =1.8.9 'GuiMessage' -> 'ChatMessage'
         GuiMessage parent = ((ChatLineHook) (Object) trimmed.get(lineIndex)).chatting$getParent();
         int scrollPos = acc.chatting$getScrollbarPos();
+        boolean unread = acc.chatting$hasNewMessagesSinceScroll();
         int removedBelowView = 0;
         for (int i = 0; i < Math.min(scrollPos, trimmed.size()); i++) {
             if (((ChatLineHook) (Object) trimmed.get(i)).chatting$getParent() == parent) removedBelowView++;
@@ -486,6 +487,7 @@ public abstract class ChatScreenMixin extends Screen {
             all.remove(i);
             acc.chatting$refreshTrimmedMessages();
             ((ChatComponent) acc).scrollChat(scrollPos - removedBelowView);
+            acc.chatting$setNewMessagesSinceScroll(unread && acc.chatting$getScrollbarPos() > 0);
             ChatScrolling.INSTANCE.setShouldSmooth(false);
             return;
         }

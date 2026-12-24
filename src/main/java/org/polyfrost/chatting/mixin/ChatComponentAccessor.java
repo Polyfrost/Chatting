@@ -42,9 +42,12 @@ public interface ChatComponentAccessor {
     //~ if =1.8.9 'refreshTrimmedMessages' -> 'rescaleChat'
     @Invoker("refreshTrimmedMessages")
     void chatting$refreshTrimmedMessages();
-    //? if = 1.8.9 {
 
-    /*@Accessor("hasNewMessagesSinceScroll")
+    //~ if =1.8.9 'newMessageSinceScroll' -> 'hasNewMessagesSinceScroll'
+    @Accessor("newMessageSinceScroll")
     boolean chatting$hasNewMessagesSinceScroll();
-    *///?}
+
+    //~ if =1.8.9 'newMessageSinceScroll' -> 'hasNewMessagesSinceScroll'
+    @Accessor("newMessageSinceScroll")
+    void chatting$setNewMessagesSinceScroll(boolean value);
 }
