@@ -1,0 +1,7 @@
+public final class org/polyfrost/chatting/api/ChattingApi {
+	public static final field $stable I
+	public static final field INSTANCE Lorg/polyfrost/chatting/api/ChattingApi;
+	public static final fun buttonBackground (Z)I
+	public static final fun globalButtonCount ()I
+}
+

@@ -20,7 +20,3 @@ public class GuiTextRenderStateMixin {
     }
 }
 //?}
-//? if <1.21.11 {
-/*public class GuiTextRenderStateMixin {
-}
-*///?}

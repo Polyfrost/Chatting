@@ -26,10 +26,10 @@ data class ChatTab(
     val prefix: String?
 ) {
     @Transient
-    lateinit var compiledRegex: ChatRegexes
+    var compiledRegex: ChatRegexes? = null
 
     @Transient
-    lateinit var compiledIgnoreRegex: ChatRegexes
+    var compiledIgnoreRegex: ChatRegexes? = null
 
     @Transient
     var messages: List<String>? = ArrayList()
@@ -50,7 +50,7 @@ data class ChatTab(
         ignoreEquals?.forEach { if (message == it) return false }
         ignoreEndsWith?.forEach { if (message.endsWith(it)) return false }
         ignoreContains?.forEach { if (message.contains(it)) return false }
-        compiledIgnoreRegex.compiledRegexList.forEach { if (it.matches(message)) return false }
+        compiledIgnoreRegex?.compiledRegexList?.forEach { if (it.matches(message)) return false }
         if (startsWith.isNullOrEmpty() && equals.isNullOrEmpty() && endsWith.isNullOrEmpty() && contains.isNullOrEmpty() && uncompiledRegex.isNullOrEmpty()) {
             return true
         }
@@ -58,7 +58,7 @@ data class ChatTab(
         startsWith?.forEach { if (message.startsWith(it)) return true }
         endsWith?.forEach { if (message.endsWith(it)) return true }
         contains?.forEach { if (message.contains(it)) return true }
-        compiledRegex.compiledRegexList.forEach { if (it.matches(message)) return true }
+        compiledRegex?.compiledRegexList?.forEach { if (it.matches(message)) return true }
         return false
     }
 

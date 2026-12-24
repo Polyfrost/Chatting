@@ -145,10 +145,10 @@ class ChatWindowHud : LegacyHud(
             val sh = HudManager.guiScreenHeight
             val rev = HudManager.revision
             val huds = HudManager.activeInstances.size
-            if (!HudManager.isGuiScreenOpen && hasBaseline && hud === lastHud && !hud.isAnchored && rev == lastRevision && huds == lastHuds &&
+            val layoutUnchanged = hasBaseline && hud === lastHud && !hud.isAnchored &&
                 top == lastTop && sw == lastScreenW && sh == lastScreenH &&
                 HudManager.layoutRefWidth == sw && HudManager.layoutRefHeight == sh
-            ) return
+            if (layoutUnchanged && !HudManager.isGuiScreenOpen && rev == lastRevision && huds == lastHuds) return
             if (hasBaseline &&
                 (hud.section != baseSection ||
                     hud.relativeX != baseRelX ||
@@ -161,10 +161,7 @@ class ChatWindowHud : LegacyHud(
             }
             val w = hud.scaledWidth
             val h = hud.scaledHeight
-            if (hasBaseline && hud === lastHud && !hud.isAnchored && !hud.bgMerged &&
-                top == lastTop && sw == lastScreenW && sh == lastScreenH && w == lastScaledW && h == lastScaledH &&
-                hud.growthAnchor == lastGrowth && HudManager.layoutRefWidth == sw && HudManager.layoutRefHeight == sh
-            ) {
+            if (layoutUnchanged && !hud.bgMerged && w == lastScaledW && h == lastScaledH && hud.growthAnchor == lastGrowth) {
                 lastRevision = rev
                 lastHuds = huds
                 return

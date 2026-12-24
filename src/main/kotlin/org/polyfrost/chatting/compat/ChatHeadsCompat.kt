@@ -27,7 +27,7 @@ object ChatHeadsCompat {
                 serverDisabledField = field
             }
             field.setBoolean(null, disable)
-        } catch (e: Throwable) {
+        } catch (_: Throwable) {
             return
         }
         if (disable && !warningShown) {

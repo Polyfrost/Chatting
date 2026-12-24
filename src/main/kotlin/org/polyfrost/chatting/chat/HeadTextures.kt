@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
-
 package org.polyfrost.chatting.chat
 
 import com.mojang.blaze3d.platform.NativeImage
@@ -10,19 +8,15 @@ import net.minecraft.client.renderer.texture.TextureResources
 //?} else
 //import net.minecraft.client.renderer.texture.DynamicTexture
 import org.polyfrost.chatting.config.ChattingConfig
+import org.polyfrost.compose.minecraft.mc.McPlayerFaces
+import org.polyfrost.compose.minecraft.mc.McSkinLayers
+import org.polyfrost.compose.minecraft.mc.McSkinLayersResult
 import org.polyfrost.compose.render.PolyBitmap
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.PlayerHeads
-import org.polyfrost.oneconfig.api.ui.v1.components.PlayerSkinLayers
-import org.polyfrost.oneconfig.api.ui.v1.components.PlayerSkinLayersResult
 import org.polyfrost.oneconfig.utils.v1.dsl.mc
-//? if >=1.21.11 || =1.8.9 {
+//? if >=1.21.11 {
 import net.minecraft.resources.Identifier
 //?} else
 //import net.minecraft.resources.ResourceLocation as Identifier
-//? if = 1.8.9 {
-/*import net.minecraft.client.render.texture.TextureManager
-*///?}
 
 object HeadTextures {
 
@@ -89,7 +83,10 @@ object HeadTextures {
 
     private fun release(texture: Identifier) {
         mc.textureManager.release(texture)
-        //? if >=26.4
+        //? if = 1.8.9 {
+        /*// 1.8.9's release frees the GL texture but leaves it registered
+        mc.textureManager.textures.remove(texture)
+        *///?} elif >=26.4
         uploaded.remove(texture)?.close()
     }
 
@@ -103,10 +100,10 @@ object HeadTextures {
     private fun entry(skin: Identifier): Entry? {
         val cached = entries[skin] ?: evicted.remove(skin)?.also { entries[skin] = it }
         if (cached != null && (cached.unreadable || cached.head != null)) return cached
-        val layers = when (val result = PlayerHeads.skinLayers(skin.toString())) {
-            is PlayerSkinLayersResult.Loaded -> layers(result.layers)
-            PlayerSkinLayersResult.Pending -> return cached
-            PlayerSkinLayersResult.Unreadable -> return (cached ?: Entry(null).also { entries[skin] = it }).apply { unreadable = true }
+        val layers = when (val result = McPlayerFaces.layers(skin.toString())) {
+            is McSkinLayersResult.Loaded -> layers(result.layers)
+            McSkinLayersResult.Pending -> return cached
+            McSkinLayersResult.Unreadable -> return (cached ?: Entry(null).also { entries[skin] = it }).apply { unreadable = true }
         }
         val entry = cached ?: Entry(average(layers)).also { entries[skin] = it }
         if (ChattingConfig.improvedHeads) entry.threeD = register(skin, "3d", 9 * layers.size, 9) { x, y -> threeDPixel(layers, x, y) }
@@ -114,7 +111,7 @@ object HeadTextures {
         return entry
     }
 
-    private fun layers(skin: PlayerSkinLayers): Layers = Layers(skin.size, skin.face.argb(), skin.hat.argb())
+    private fun layers(skin: McSkinLayers): Layers = Layers(skin.face.width, skin.face.argb(), skin.hat.argb())
 
     private fun PolyBitmap.argb(): IntArray = IntArray(width * height) {
         val i = it * 4
@@ -182,13 +179,15 @@ object HeadTextures {
         var g = 0
         var b = 0
         var count = 0
-        for (y in 0 until layers.size) for (x in 0 until layers.size) {
-            val pixel = flatPixel(layers, x, y)
-            if ((pixel ushr 24) < 128) continue
-            r += (pixel shr 16) and 0xFF
-            g += (pixel shr 8) and 0xFF
-            b += pixel and 0xFF
-            count++
+        for (y in 0 until layers.size) {
+            for (x in 0 until layers.size) {
+                val pixel = flatPixel(layers, x, y)
+                if ((pixel ushr 24) < 128) continue
+                r += (pixel shr 16) and 0xFF
+                g += (pixel shr 8) and 0xFF
+                b += pixel and 0xFF
+                count++
+            }
         }
         if (count == 0) return null
         return ((r / count) shl 16) or ((g / count) shl 8) or (b / count)
@@ -203,11 +202,3 @@ object HeadTextures {
         (color and 0xFF00FF00.toInt()) or ((color and 0xFF) shl 16) or ((color shr 16) and 0xFF)
     *///?}
 }
-
-//? if = 1.8.9 {
-/*// 1.8.9's close frees the GL texture but leaves it registered
-private fun TextureManager.release(id: Identifier) {
-    close(id)
-    textures.remove(id)
-}
-*///?}

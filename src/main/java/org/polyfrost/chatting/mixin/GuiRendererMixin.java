@@ -18,6 +18,7 @@ import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
+import com.mojang.renderpearl.api.textures.GpuTexture;
 //? if <26.2
 //import com.mojang.renderpearl.api.vertex.VertexFormat;
 import net.minecraft.client.Minecraft;
@@ -106,17 +107,18 @@ public class GuiRendererMixin implements GuiRendererInterface {
 
     //? if >=26.2 {
     @Unique
-    private void chatting$draw(GpuBufferSlice gpuBufferSlice, RenderTarget renderTarget) {
+    private void chatting$draw(RenderTarget renderTarget) {
         if (this.draws.isEmpty()) return;
         WindowRenderState windowState = Minecraft.getInstance().gameRenderer.gameRenderState().windowRenderState;
         this.guiProjection.setupOrtho(1000.0F, 11000.0F, (float) windowState.width / (float) windowState.guiScale, (float) windowState.height / (float) windowState.guiScale, true);
         RenderSystem.setProjectionMatrix(this.guiProjectionMatrixBuffer.getBuffer(this.guiProjection), ProjectionType.ORTHOGRAPHIC);
-        GpuBufferSlice gpubufferslice = RenderSystem.getDynamicUniforms().writeTransform((new Matrix4f()).setTranslation(0.0F, 0.0F, -11000.0F));
+        GpuBufferSlice gpubufferslice = RenderSystem.getDynamicUniforms().writeTransform(new Matrix4f().setTranslation(0.0F, 0.0F, -11000.0F));
         if (this.firstDrawIndexAfterBlur > 0) {
             this.executeDrawRange(() -> "GUI before blur", renderTarget, gpubufferslice, 0, Math.min(this.firstDrawIndexAfterBlur, this.draws.size()));
         }
         if (this.draws.size() > this.firstDrawIndexAfterBlur) {
-            RenderSystem.getDevice().createCommandEncoder().clearDepthTexture(renderTarget.getDepthTexture(), (double) 1.0F);
+            GpuTexture depthTexture = renderTarget.getDepthTexture();
+            if (depthTexture != null) RenderSystem.getDevice().createCommandEncoder().clearDepthTexture(depthTexture, 1.0);
             this.executeDrawRange(() -> "GUI after blur", renderTarget, gpubufferslice, this.firstDrawIndexAfterBlur, this.draws.size());
         }
     }
@@ -143,7 +145,7 @@ public class GuiRendererMixin implements GuiRendererInterface {
             GpuBuffer gpubuffer = rendersystem$autostorageindexbuffer.getBuffer(i);
             VertexFormat.IndexType vertexformat$indextype = rendersystem$autostorageindexbuffer.type();
             GpuBufferSlice gpubufferslice = RenderSystem.getDynamicUniforms().writeTransform(
-                    (new Matrix4f()).setTranslation(0.0F, 0.0F, -11000.0F),
+                    new Matrix4f().setTranslation(0.0F, 0.0F, -11000.0F),
                     new Vector4f(1.0F, 1.0F, 1.0F, 1.0F),
                     new Vector3f(),
                     new Matrix4f()
@@ -153,7 +155,8 @@ public class GuiRendererMixin implements GuiRendererInterface {
             }
 
             if (this.draws.size() > this.firstDrawIndexAfterBlur) {
-                RenderSystem.getDevice().createCommandEncoder().clearDepthTexture(renderTarget.getDepthTexture(), (double) 1.0F);
+                GpuTexture depthTexture = renderTarget.getDepthTexture();
+                if (depthTexture != null) RenderSystem.getDevice().createCommandEncoder().clearDepthTexture(depthTexture, 1.0);
                 this.executeDrawRange(() -> "GUI after blur", renderTarget, gpuBufferSlice, gpubufferslice, gpubuffer, vertexformat$indextype, this.firstDrawIndexAfterBlur, this.draws.size());
             }
         }
@@ -166,7 +169,7 @@ public class GuiRendererMixin implements GuiRendererInterface {
         this.prepare();
         // upload() grows the shared auto-storage index buffers for every draw it stages, so drawing needs no further resize
         this.vertexBuffer.upload();
-        this.chatting$draw(gpuBufferSlice, renderTarget);
+        this.chatting$draw(renderTarget);
         this.vertexBuffer.endDraw();
         this.vertexBuffer.endFrame();
 

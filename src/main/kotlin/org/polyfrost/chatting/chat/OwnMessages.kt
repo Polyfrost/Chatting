@@ -2,18 +2,16 @@ package org.polyfrost.chatting.chat
 
 import net.minecraft.ChatFormatting
 import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.contents.TranslatableContents
 import org.polyfrost.chatting.config.ChattingConfig
 import org.polyfrost.oneconfig.utils.v1.dsl.mc
 //? if > 1.8.9 {
 import net.minecraft.network.chat.FormattedText
 import net.minecraft.network.chat.Style
-import net.minecraft.network.chat.contents.TranslatableContents
 import net.minecraft.util.StringDecomposer
 import java.util.Optional
-//?} else {
-/*import net.minecraft.text.LiteralText
-import net.minecraft.text.TranslatableText
-*///?}
+//?} else
+//import net.minecraft.text.LiteralText
 
 // ChatTweaks' OwnMessages follows the same rules for its mention ping, so change both together
 object OwnMessages {
@@ -23,8 +21,10 @@ object OwnMessages {
     private val INCOMING_WHISPER = Regex("^\\[(?:\\[[^]]+] *)*+[^:]+ -> me] ")
     private val ANGLE_SENDER = Regex("^(?:\\[[^]]+] *)*+<([^>]+)> ")
     private val EMOTE_SENDER = Regex("^\\* ((?:\\[[^]]+] *)*+[^\\w\\s\\[]*\\w{1,16}) ")
+
     // "Guild > [MVP+] ~Steve ★ [GM]: "
     private val SENDER = Regex("^(?:From |[\\w-]+ ?[>»] )?(?:\\[[^]]+] *|[^\\w\\s\\[][^\\w\\s]* )*+[^\\w\\s\\[]*(\\w{1,16})\\s*+[^\\w\\s\\[:»]*(?:\\s*+\\[[^]]*])*+\\s*+: ")
+
     // the first and last word before the separator, as in "GOLD Steve: " and "Steve BEDFIGHT MASTER: "
     private val OUTER_WORDS = Regex("^(?:\\[[^]]*]|[^\\w\\[:».,!?'\\n]|[:»](?! ))*+(\\w*+)(?:\\[[^]]*]|(\\w++)|[^\\w\\[:».,!?'\\n]|[:»](?! ))*+(?:: |» )")
 
@@ -136,6 +136,6 @@ object OwnMessages {
 
     private fun username(): String = mc.session.username
 
-    private fun translation(message: Component) = (message as? TranslatableText)?.let { it.key to it.args }
+    private fun translation(message: Component) = (message as? TranslatableContents)?.let { it.key to it.args }
     *///?}
 }
