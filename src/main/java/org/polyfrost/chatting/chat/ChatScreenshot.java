@@ -464,7 +464,7 @@ public final class ChatScreenshot {
                         mc.font.draw(bl, hx + o[0], y + o[1], 0xFF000000);
                     }
                 }
-                int color = ((ChatLineHook) line).chatting$isOwn() ? ChatPings.textColor(0xFFFFFFFF) : 0xFFFFFFFF;
+                int color = ((ChatLineHook) line).chatting$isOwn() ? OwnMessages.textColor(0xFFFFFFFF) : 0xFFFFFFFF;
                 mc.font.draw(text, hx, y, color, style.shadow());
                 y += 9;
             }

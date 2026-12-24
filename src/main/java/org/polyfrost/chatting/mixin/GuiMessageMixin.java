@@ -6,7 +6,7 @@ import net.minecraft.client.multiplayer.chat.GuiMessage;
 //?} else
 //import net.minecraft.client.GuiMessage;
 import net.minecraft.network.chat.FormattedText;
-import org.polyfrost.chatting.chat.ChatPings;
+import org.polyfrost.chatting.chat.OwnMessages;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
@@ -16,7 +16,7 @@ public class GuiMessageMixin {
 
     @ModifyArg(method = "splitLines", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/ComponentRenderUtils;wrapComponents(Lnet/minecraft/network/chat/FormattedText;ILnet/minecraft/client/gui/Font;)Ljava/util/List;"), index = 0)
     private FormattedText chatting$styleOwn(FormattedText text) {
-        return ChatPings.styling ? ChatPings.style(text) : text;
+        return OwnMessages.styling ? OwnMessages.style(text) : text;
     }
 }
 //?}

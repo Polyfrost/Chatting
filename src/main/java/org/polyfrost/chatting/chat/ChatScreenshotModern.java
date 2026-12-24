@@ -164,7 +164,11 @@ public final class ChatScreenshotModern {
         GpuDevice device = RenderSystem.getDevice();
         GpuBuffer buffer = device.createBuffer(null, GpuBuffer.USAGE_COPY_DST | GpuBuffer.USAGE_MAP_READ, i * j * px);
         CommandEncoder encoder = device.createCommandEncoder();
-        encoder.copyTextureToBuffer(tex, buffer, 0, () -> {
+        //? if >=26.4 {
+        encoder.copyTextureToBuffer(tex, buffer, 0, 0);
+        RenderSystem.queueFencedTask(() -> {
+        //?} else
+        //encoder.copyTextureToBuffer(tex, buffer, 0, () -> {
             //? if >=26.2 {
             try (GpuBufferSlice.MappedView view = buffer.map(true, false)) {
             //?} else {
@@ -181,7 +185,10 @@ public final class ChatScreenshotModern {
                 buffer.close();
                 rt.destroyBuffers();
             }
-        }, 0);
+        //? if >=26.4 {
+        });
+        //?} else
+        //}, 0);
     }
     //?}
 }

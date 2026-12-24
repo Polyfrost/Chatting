@@ -93,60 +93,42 @@ object ChattingConfig : Config(
     var underlinedLinks = false
 
     @Switch(
-        title = "Highlight Own Messages", category = "Mentions",
+        title = "Highlight Own Messages", category = "Own Messages",
         description = "Highlight messages you send."
     )
     var highlightOwnMessages = false
         get() = modEnabled && field
 
     @Switch(
-        title = "Own Message Background", category = "Mentions",
+        title = "Own Message Background", category = "Own Messages",
         description = "Fill the background of your own messages with the color below."
     )
     var ownMessageBackground = true
 
     @Color(
-        title = "Own Message Color", category = "Mentions",
+        title = "Own Message Color", category = "Own Messages",
         description = "The background color of your own messages. Opacity stacks with Minecraft's own chat background opacity."
     )
     var ownMessageColor = PolyColor.rgba(40, 90, 140, 255)
 
     @Switch(
-        title = "Color Own Message Text", category = "Mentions",
+        title = "Color Own Message Text", category = "Own Messages",
         description = "Draw the text of your own messages in the color below, replacing their formatting colors."
     )
     var colorOwnMessageText = false
 
     @Color(
-        title = "Own Message Text Color", category = "Mentions",
+        title = "Own Message Text Color", category = "Own Messages",
         description = "The text color of your own messages.",
         alpha = false
     )
     var ownMessageTextColor = PolyColor.rgba(255, 170, 0, 255)
 
     @Switch(
-        title = "Bold Own Messages", category = "Mentions",
+        title = "Bold Own Messages", category = "Own Messages",
         description = "Make the text of your own messages bold."
     )
     var boldOwnMessages = false
-
-    @Switch(
-        title = "Own Message Sound", category = "Mentions",
-        description = "Play a ping sound when your own message appears in chat."
-    )
-    var ownMessageSound = false
-
-    @Switch(
-        title = "Mention Sound", category = "Mentions",
-        description = "Play a ping sound when someone mentions your username in chat."
-    )
-    var mentionSound = false
-
-    @Switch(
-        title = "Private Message Sound", category = "Mentions",
-        description = "Play a ping sound when you receive a private message."
-    )
-    var privateMessageSound = false
 
     @Include
     var chatWindowMoved = false
