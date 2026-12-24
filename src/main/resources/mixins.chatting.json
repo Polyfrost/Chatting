@@ -4,7 +4,6 @@
   "package": "org.polyfrost.chatting.mixin",
   "compatibilityLevel": "${java}",
   "refmap": "mixins.chatting.refmap.json",
-  "plugin": "com.moulberry.mixinconstraints.ConstraintsMixinPlugin",
   "injectors": {
     "defaultRequire": 1,
     "maxShiftBy": 5
