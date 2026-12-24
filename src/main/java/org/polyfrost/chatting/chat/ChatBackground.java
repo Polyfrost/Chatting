@@ -51,6 +51,11 @@ public final class ChatBackground {
         return tint(color, lines.get(index));
     }
 
+    public static int tintInput(int color) {
+        if (!ChattingConfig.INSTANCE.getModEnabled()) return color;
+        return scale(color, ChattingConfig.INSTANCE.getInputBackgroundColor().getArgb());
+    }
+
     private static int scale(int color, int configured) {
         int alpha = (color >>> 24) * (configured >>> 24) / 255;
         return (alpha << 24) | (configured & 0xFFFFFF);

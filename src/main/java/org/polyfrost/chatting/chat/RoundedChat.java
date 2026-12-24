@@ -61,13 +61,17 @@ public final class RoundedChat {
     // emitted strips are disjoint so translucent colors blend exactly once per pixel
     public static void fill(FillSink sink, PoseScaler poser, int x1, int y1, int x2, int y2, int color,
                             boolean roundTop, boolean roundBottom) {
+        fill(sink, poser, x1, y1, x2, y2, color, enabled() ? Math.round(ChattingConfig.INSTANCE.getChatCornerRadius()) : 0, roundTop, roundBottom);
+    }
+
+    public static void fill(FillSink sink, PoseScaler poser, int x1, int y1, int x2, int y2, int color,
+                            int cornerRadius, boolean roundTop, boolean roundBottom) {
         int w = x2 - x1, h = y2 - y1;
-        if (!enabled() || (!roundTop && !roundBottom) || w <= 0 || h <= 0) {
+        if ((!roundTop && !roundBottom) || w <= 0 || h <= 0) {
             sink.fill(x1, y1, x2, y2, color);
             return;
         }
-        int r = Math.round(ChattingConfig.INSTANCE.getChatCornerRadius());
-        r = Math.min(r, Math.min(w / 2, (roundTop && roundBottom) ? h / 2 : h));
+        int r = Math.min(cornerRadius, Math.min(w / 2, (roundTop && roundBottom) ? h / 2 : h));
         if (r <= 0) {
             sink.fill(x1, y1, x2, y2, color);
             return;
