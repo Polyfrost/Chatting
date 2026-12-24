@@ -93,7 +93,8 @@ object OwnMessages {
             out.append(Component.literal(run.toString()).setStyle(restyled))
             run.setLength(0)
         }
-        component.visit(FormattedText.StyledContentConsumer<Unit> { style, text ->
+        //~ if >=26.4 'component.visit(' -> 'component.visitUnbounded('
+        component.visitUnbounded(FormattedText.StyledContentConsumer<Unit> { style, text ->
             StringDecomposer.iterateFormatted(text, style) { _, charStyle, codePoint ->
                 if (charStyle != runStyle) {
                     flush()
