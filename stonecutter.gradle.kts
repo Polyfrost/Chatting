@@ -2,7 +2,7 @@ plugins {
     id("dev.kikugie.stonecutter")
 }
 
-stonecutter active "26.3" /* [SC] DO NOT EDIT */
+stonecutter active "26.4" /* [SC] DO NOT EDIT */
 
 stonecutter handlers {
     inherit("aw", "ct")
@@ -38,6 +38,11 @@ stonecutter parameters {
         replace("com.mojang.blaze3d.vertex.VertexFormat", "com.mojang.renderpearl.api.vertex.VertexFormat")
         replace("com.mojang.blaze3d.systems.GpuDevice", "com.mojang.renderpearl.api.device.GpuDevice")
         replace("com.mojang.blaze3d.systems.CommandEncoder", "com.mojang.renderpearl.api.commands.CommandEncoder")
+    }
+
+    replacements.string(eval(current.version, ">=26.4")) {
+        replace("import net.minecraft.client.renderer.RenderPipelines", "import net.minecraft.client.gui.GuiPipeline")
+        replace("RenderPipelines.GUI_TEXTURED", "GuiPipeline.TEXTURED")
     }
 }
 

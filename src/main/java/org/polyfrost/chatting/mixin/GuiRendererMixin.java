@@ -18,7 +18,8 @@ import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
+//? if <26.2
+//import com.mojang.renderpearl.api.vertex.VertexFormat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.render.GuiRenderer;
 import net.minecraft.client.renderer.MappableRingBuffer;
@@ -146,9 +147,6 @@ public class GuiRendererMixin implements GuiRendererInterface {
                     new Vector4f(1.0F, 1.0F, 1.0F, 1.0F),
                     new Vector3f(),
                     new Matrix4f()
-                    //? if <1.21.11 {
-                    /^, 0.0F
-                    ^///?}
             );
             if (this.firstDrawIndexAfterBlur > 0) {
                 this.executeDrawRange(() -> "GUI before blur", renderTarget, gpuBufferSlice, gpubufferslice, gpubuffer, vertexformat$indextype, 0, Math.min(this.firstDrawIndexAfterBlur, this.draws.size()));

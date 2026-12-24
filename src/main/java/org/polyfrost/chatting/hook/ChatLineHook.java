@@ -20,6 +20,10 @@ public interface ChatLineHook {
 
     void chatting$setHeadHidden(boolean hidden);
 
+    boolean chatting$isOwn();
+
+    void chatting$setOwn(boolean own);
+
     // pairing by reference avoids the List#indexOf pitfall that GuiMessage.Line being a record creates for duplicate messages
     @Nullable
     //~ if =1.8.9 'GuiMessage' -> 'ChatMessage'
