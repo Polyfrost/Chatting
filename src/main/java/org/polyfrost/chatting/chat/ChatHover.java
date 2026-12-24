@@ -50,8 +50,11 @@ public final class ChatHover {
         if (!ChattingConfig.INSTANCE.getHoverHighlight()) return false;
         int hovered = hoveredLine(chat, mouseX, mouseY);
         if (hovered < 0) return false;
-        // ctrl click on copy or delete acts on a single line
-        if (mouseX >= stripStart(chat) * ((ChatComponentAccessor) chat).chatting$getScale() && ctrlHeld()) return line == hovered;
+        // ctrl click on copy acts on a single line
+        float scale = (float) ((ChatComponentAccessor) chat).chatting$getScale();
+        int copyX = (int) (stripStart(chat) * scale);
+        boolean overCopy = ChattingConfig.INSTANCE.getChatCopy() && mouseX >= copyX && mouseX <= copyX + (int) (ChatButtons.BUTTON_WIDTH * scale);
+        if (overCopy && ctrlHeld()) return line == hovered;
         return line >= entryBottom(chat, hovered) && line <= entryTop(chat, hovered);
     }
 

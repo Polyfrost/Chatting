@@ -106,12 +106,7 @@ public abstract class ChatScreenMixin extends Screen {
             "§b§l" + (CHATTING$MAC ? "OPTION" : "ALT") + "§r §8- §7Formatting Codes"
     );
 
-    @Unique private static final List<String> CHATTING$DELETE_TOOLTIP = List.of(
-            "§e§lDelete From History",
-            "§b§lNORMAL CLICK§r §8- §7Full Message",
-            "§b§l" + CHATTING$SHORTCUT_KEY + " CLICK§r §8- §7Single Line"
-    );
-
+    @Unique private static final List<String> CHATTING$DELETE_TOOLTIP = List.of("§eDelete Message");
     @Unique private static final List<String> CHATTING$SEARCH_TOOLTIP = List.of("§eSearch Chat");
     @Unique private static final List<String> CHATTING$DELETE_HISTORY_TOOLTIP = List.of("§eClear Chat History");
     @Unique private static final List<String> CHATTING$SCREENSHOT_TOOLTIP = List.of("§eScreenshot Chat");
@@ -395,7 +390,7 @@ public abstract class ChatScreenMixin extends Screen {
         }
         if (cfg.getChatDelete()) {
             chatting$button(graphics, Textures.DELETE, stripStart + slot * (ChatButtons.BUTTON_WIDTH + ChatButtons.BUTTON_GAP), top,
-                    chatScale, mx, by, CHATTING$DELETE_TOOLTIP, () -> chatting$deleteAction(acc, lineIndex));
+                    chatScale, mx, by, CHATTING$DELETE_TOOLTIP, () -> chatting$deleteForLine(acc, lineIndex));
         }
 
         //? if <1.21.6 {
@@ -442,17 +437,6 @@ public abstract class ChatScreenMixin extends Screen {
         } else {
             ChatScreenshot.copyText(chatting$entryLines(acc, messageIndex), chatting$messageForLine(acc, lineIndex), fmt);
         }
-    }
-
-    @Unique
-    private void chatting$deleteAction(ChatComponentAccessor acc, int lineIndex) {
-        if (chatting$shortcutHeld) {
-            //~ if =1.8.9 'GuiMessage.Line' -> 'ChatMessage'
-            List<GuiMessage.Line> visible = acc.chatting$getTrimmedMessages();
-            if (lineIndex < visible.size()) visible.remove(lineIndex);
-            return;
-        }
-        chatting$deleteForLine(acc, lineIndex);
     }
 
     @Unique

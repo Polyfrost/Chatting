@@ -1,5 +1,6 @@
 ## Unreleased changes
 - Improved how the own message highlight detects your messages
+- Removed deleting a single line with Ctrl, the delete button now always deletes the whole message
 
 ## 3.2.10
 - Added an own message highlight, with options for the background color, text color and bold text
