@@ -30,6 +30,7 @@ import org.polyfrost.chatting.chat.ChatTabsRenderer;
 import org.polyfrost.chatting.chat.RoundedChat;
 import org.polyfrost.chatting.chat.Textures;
 import org.polyfrost.chatting.config.ChattingConfig;
+import org.polyfrost.chatting.hook.ChatComponentHook;
 import org.polyfrost.chatting.hook.ChatLineHook;
 import org.polyfrost.chatting.hud.ChatWindowHud;
 import org.spongepowered.asm.mixin.Mixin;
@@ -510,9 +511,18 @@ public abstract class ChatScreenMixin extends Screen {
     // the message after a deleted one may have hidden its head because of it
     @Unique
     private void chatting$updateConsecutiveHead(ChatComponentAccessor acc, int olderLine) {
-        if (olderLine == 0) return;
         //~ if =1.8.9 'GuiMessage.Line' -> 'ChatMessage'
         List<GuiMessage.Line> lines = acc.chatting$getTrimmedMessages();
+        if (olderLine == 0) {
+            // the next message to arrive compares its head against the newest one left
+            PlayerInfo newest = null;
+            if (!lines.isEmpty()) {
+                int top = ChatHover.entryTop((ChatComponent) acc, 0);
+                newest = ((ChatLineHook) (Object) lines.get(top)).chatting$getPlayerInfo();
+            }
+            ((ChatComponentHook) acc).chatting$setLastHeadOwner(newest);
+            return;
+        }
         //~ if =1.8.9 'GuiMessage.Line' -> 'ChatMessage'
         GuiMessage.Line newer = lines.get(olderLine - 1);
         ChatLineHook newerHook = (ChatLineHook) (Object) newer;

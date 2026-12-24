@@ -212,6 +212,11 @@ public class ChatComponentMixin implements ChatComponentHook {
     @Unique
     private PlayerInfo chatting$lastHeadOwner;
 
+    @Override
+    public void chatting$setLastHeadOwner(PlayerInfo owner) {
+        chatting$lastHeadOwner = owner;
+    }
+
     @Unique
     private boolean chatting$pendingOwn;
 
