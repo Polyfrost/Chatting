@@ -37,6 +37,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import org.polyfrost.chatting.translate.ChatTranslatorHooks;
+import org.polyfrost.chatting.translate.TranslationLanguage;
 
 //? if >=26 {
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -107,6 +109,27 @@ public abstract class ChatScreenMixin extends Screen {
             "§b§l" + CHATTING$SHORTCUT_KEY + " CLICK§r §8- §7Single Line"
     );
 
+    @Unique private static final List<String> CHATTING$TRANSLATE_TOOLTIP = List.of(
+            "§e§lTranslate Message",
+            "§7Translates this message into your language"
+    );
+
+    //? if = 1.8.9 {
+    /*@Unique private static final List<String> CHATTING$SHOW_ORIGINAL_TOOLTIP = List.of(
+            "§e§lShow Original",
+            "§7Click to bring back the original message"
+    );
+
+    *///?}
+    //? if = 1.8.9 {
+    /*@Unique private static final int CHATTING$MAX_MESSAGE = 100;
+    *///?} else {
+    @Unique private static final int CHATTING$MAX_MESSAGE = 256;
+    //?}
+
+    @Unique private String chatting$typedText;
+    @Unique private String chatting$translatedText;
+
     @Unique private static final List<String> CHATTING$SEARCH_TOOLTIP = List.of("§eSearch Chat");
     @Unique private static final List<String> CHATTING$DELETE_HISTORY_TOOLTIP = List.of("§eClear Chat History");
     @Unique private static final List<String> CHATTING$SCREENSHOT_TOOLTIP = List.of("§eScreenshot Chat");
@@ -136,8 +159,8 @@ public abstract class ChatScreenMixin extends Screen {
     private void chatting$initSearch(CallbackInfo ci) {
         if (!ChattingConfig.INSTANCE.getModEnabled()) return;
         int boxWidth = width / 4;
-        int buttonRow = 3 * (ChatButtons.BUTTON_WIDTH + 2) + 12;
-        EditBox box = new EditBox(this.font, width - boxWidth - buttonRow,
+        int boxX = chatting$leftRowWidth();
+        EditBox box = new EditBox(this.font, boxX,
                 height - CHATTING$SEARCH_BOX_BOTTOM_MARGIN, boxWidth, CHATTING$SEARCH_BOX_HEIGHT, Component.empty());
         box.setMaxLength(100);
         box.setResponder(ChatSearch.INSTANCE::setQuery);
@@ -156,8 +179,8 @@ public abstract class ChatScreenMixin extends Screen {
     private void chatting$initSearch(CallbackInfo ci) {
         if (!ChattingConfig.INSTANCE.getModEnabled()) return;
         int boxWidth = width / 4;
-        int buttonRow = 3 * (ChatButtons.BUTTON_WIDTH + 2) + 12;
-        EditBox box = new EditBox(0, this.font, width - boxWidth - buttonRow,
+        int boxX = chatting$leftRowWidth();
+        EditBox box = new EditBox(0, this.font, boxX,
                 height - CHATTING$SEARCH_BOX_BOTTOM_MARGIN, boxWidth, CHATTING$SEARCH_BOX_HEIGHT);
         box.setMaxLength(100);
         box.setVisible(ChatSearch.INSTANCE.getEnabled());
@@ -286,6 +309,7 @@ public abstract class ChatScreenMixin extends Screen {
         chatting$tooltipFixed = false;
         chatting$lineButtons(graphics, mouseX, mouseY);
         chatting$globalButtons(graphics, mouseX, mouseY);
+        chatting$drawLanguagePopup(graphics, mouseX, mouseY);
         chatting$closeSearchOnFocusLoss();
         chatting$drawTooltip(graphics, mouseX, mouseY);
         chatting$leftClicked = false;
@@ -363,6 +387,17 @@ public abstract class ChatScreenMixin extends Screen {
                     chatScale, mx, by, CHATTING$COPY_TOOLTIP, () -> chatting$copyAction(acc, messageIndex, lineIndex));
             slot++;
         }
+        if (cfg.getChatTranslate()) {
+            chatting$button(graphics, Textures.TRANSLATE, stripStart + slot * (ChatButtons.BUTTON_WIDTH + ChatButtons.BUTTON_GAP), top,
+                    chatScale, mx, by,
+                    //? if = 1.8.9 {
+                    /*chatting$translateTooltip(acc, lineIndex),
+                    *///?} else {
+                    CHATTING$TRANSLATE_TOOLTIP,
+                    //?}
+                    () -> chatting$translateAction(acc, lineIndex));
+            slot++;
+        }
         if (cfg.getChatDelete()) {
             chatting$button(graphics, Textures.DELETE, stripStart + slot * (ChatButtons.BUTTON_WIDTH + ChatButtons.BUTTON_GAP), top,
                     chatScale, mx, by, CHATTING$DELETE_TOOLTIP, () -> chatting$deleteAction(acc, lineIndex));
@@ -415,6 +450,193 @@ public abstract class ChatScreenMixin extends Screen {
     }
 
     @Unique
+    private void chatting$translateAction(ChatComponentAccessor acc, int lineIndex) {
+        //? if = 1.8.9 {
+        /*List<ChatMessage> trimmed = acc.chatting$getTrimmedMessages();
+        if (lineIndex < 0 || lineIndex >= trimmed.size()) return;
+        // swaps the message for its translation in the same line, and back on the next click
+        ChatTranslatorHooks.toggleInPlace(((ChatLineHook) (Object) trimmed.get(lineIndex)).chatting$getParent(), acc);
+        *///?} else {
+        ChatTranslatorHooks.translateMessage(chatting$messageForLine(acc, lineIndex));
+        //?}
+    }
+
+    //? if = 1.8.9 {
+    /*@Unique
+    private List<String> chatting$translateTooltip(ChatComponentAccessor acc, int lineIndex) {
+        List<ChatMessage> trimmed = acc.chatting$getTrimmedMessages();
+        if (lineIndex >= 0 && lineIndex < trimmed.size()
+                && ChatTranslatorHooks.isTranslated(((ChatLineHook) (Object) trimmed.get(lineIndex)).chatting$getParent())) {
+            return CHATTING$SHOW_ORIGINAL_TOOLTIP;
+        }
+        return CHATTING$TRANSLATE_TOOLTIP;
+    }
+    *///?}
+
+    @Unique private boolean chatting$languageOpen;
+
+    @Unique private static final int CHATTING$LANGUAGE_ROW_HEIGHT = 11;
+
+    // x where the search box starts: right after the buttons on the left
+    @Unique
+    private int chatting$leftRowWidth() {
+        return 2 + ChatButtons.globalButtonCount() * (ChatButtons.BUTTON_WIDTH + 2) + 2;
+    }
+
+    @Unique
+    private int chatting$languageButtonX() {
+        return width - 12;
+    }
+
+    @Unique
+    private int chatting$languageButtonY() {
+        return height - CHATTING$SEARCH_BOX_BOTTOM_MARGIN + CHATTING$GLOBAL_BUTTON_Y_OFFSET;
+    }
+
+    @Unique
+    private TranslationLanguage chatting$outgoingLanguage() {
+        TranslationLanguage[] all = TranslationLanguage.values();
+        int i = ChattingConfig.INSTANCE.getOutgoingLanguage();
+        return i >= 0 && i < all.length ? all[i] : all[0];
+    }
+
+    @Unique
+    private List<String> chatting$translateInputTooltip() {
+        return List.of(
+                "§e§lTranslate My Message",
+                "§7Translates what you typed into §f" + chatting$outgoingLanguage().label(),
+                "§7Click again to get your original text back"
+        );
+    }
+
+    @Unique
+    private List<String> chatting$languageTooltip() {
+        return List.of(
+                "§e§lTranslate My Message To",
+                "§f" + chatting$outgoingLanguage().label(),
+                "§7Click to choose another language"
+        );
+    }
+
+    @Unique
+    private void chatting$toggleLanguagePopup() {
+        chatting$languageOpen = !chatting$languageOpen;
+    }
+
+    // {x, y, width, height, column width, rows} of the language list, above the language button.
+    // It uses as few columns as it needs to fit on the screen.
+    @Unique
+    private int[] chatting$languagePanel() {
+        TranslationLanguage[] all = TranslationLanguage.values();
+        int columnWidth = 0;
+        for (TranslationLanguage language : all) {
+            columnWidth = Math.max(columnWidth, this.font.width(language.label()));
+        }
+        columnWidth += 12;
+        int availableHeight = chatting$languageButtonY() - 16;
+        int columns = 2;
+        while (columns < all.length) {
+            int rows = (all.length + columns - 1) / columns;
+            if (columns * columnWidth <= width - 12 && rows * CHATTING$LANGUAGE_ROW_HEIGHT <= availableHeight) break;
+            columns++;
+        }
+        // on a tiny screen nothing fits, so keep it readable and let it run past the top
+        if (columns >= all.length) columns = Math.max(1, Math.min(2, (width - 12) / columnWidth));
+        int rows = (all.length + columns - 1) / columns;
+        int panelWidth = columnWidth * columns;
+        int panelHeight = rows * CHATTING$LANGUAGE_ROW_HEIGHT;
+        int x = Math.max(6, width - 8 - panelWidth);
+        int y = Math.max(6, chatting$languageButtonY() - 10 - panelHeight);
+        return new int[]{x, y, panelWidth, panelHeight, columnWidth, rows};
+    }
+
+    @Unique
+    private void chatting$drawLanguagePopup(Object g0, int mouseX, int mouseY) {
+        if (!chatting$languageOpen) return;
+        if (!ChattingConfig.INSTANCE.getChatLanguageSelect()) {
+            chatting$languageOpen = false;
+            return;
+        }
+        int[] p = chatting$languagePanel();
+        chatting$tooltipBackground(g0, p[0], p[1], p[2], p[3]);
+        TranslationLanguage[] all = TranslationLanguage.values();
+        int selected = ChattingConfig.INSTANCE.getOutgoingLanguage();
+        for (int i = 0; i < all.length; i++) {
+            int cellX = p[0] + (i / p[5]) * p[4];
+            int cellY = p[1] + (i % p[5]) * CHATTING$LANGUAGE_ROW_HEIGHT;
+            boolean hover = mouseX >= cellX && mouseX < cellX + p[4]
+                    && mouseY >= cellY && mouseY < cellY + CHATTING$LANGUAGE_ROW_HEIGHT;
+            if (hover) chatting$fill(g0, cellX, cellY, cellX + p[4], cellY + CHATTING$LANGUAGE_ROW_HEIGHT, 0x60FFFFFF);
+            chatting$text(g0, (i == selected ? "§a" : "§f") + all[i].label(), cellX + 4, cellY + 1);
+        }
+    }
+
+    // A click while the language list is open: picks a language, or closes the list. Returns true when the click was used.
+    @Unique
+    private boolean chatting$languageClick(double mouseX, double mouseY) {
+        if (!chatting$languageOpen) return false;
+        int[] p = chatting$languagePanel();
+        if (mouseX >= p[0] - 4 && mouseX <= p[0] + p[2] + 4 && mouseY >= p[1] - 4 && mouseY <= p[1] + p[3] + 4) {
+            if (mouseX >= p[0] && mouseX < p[0] + p[2] && mouseY >= p[1] && mouseY < p[1] + p[3]) {
+                int column = (int) ((mouseX - p[0]) / p[4]);
+                int row = (int) ((mouseY - p[1]) / CHATTING$LANGUAGE_ROW_HEIGHT);
+                int index = column * p[5] + row;
+                if (row < p[5] && index >= 0 && index < TranslationLanguage.values().length) {
+                    ChattingConfig.INSTANCE.setOutgoingLanguage(index);
+                    ChattingConfig.INSTANCE.save();
+                    chatting$languageOpen = false;
+                }
+            }
+            // the click belongs to the list, so the buttons and messages below must not react to it
+            chatting$leftClicked = false;
+            chatting$rightClicked = false;
+            return true;
+        }
+        int buttonX = chatting$languageButtonX();
+        int buttonY = chatting$languageButtonY();
+        boolean onButton = mouseX >= buttonX && mouseX <= buttonX + ChatButtons.BUTTON_WIDTH
+                && mouseY >= buttonY && mouseY <= buttonY + ChatButtons.BUTTON_WIDTH;
+        if (!onButton) chatting$languageOpen = false;
+        return false;
+    }
+
+    @Unique
+    private void chatting$fill(Object g0, int x1, int y1, int x2, int y2, int color) {
+        //? if >=26 {
+        ((GuiGraphicsExtractor) g0).fill(x1, y1, x2, y2, color);
+        //?} else {
+        /*((GuiGraphics) g0).fill(x1, y1, x2, y2, color);
+        *///?}
+    }
+
+    // Translate Input button: puts the translation of the typed message into the chat box; a second click restores it
+    @Unique
+    private void chatting$translateInput() {
+        String current = input.getValue() == null ? "" : input.getValue();
+        if (chatting$translatedText != null && chatting$translatedText.equals(current)) {
+            input.setValue(chatting$typedText);
+            chatting$translatedText = null;
+            return;
+        }
+        String text = current.trim();
+        if (text.isEmpty()) {
+            ChatTranslatorHooks.notice("Type a message first, then click translate.");
+            return;
+        }
+        if (text.startsWith("/")) {
+            ChatTranslatorHooks.notice("Commands are not translated.");
+            return;
+        }
+        ChatTranslatorHooks.translateInput(text, CHATTING$MAX_MESSAGE, translated -> {
+            String now = input.getValue() == null ? "" : input.getValue();
+            if (!text.equals(now.trim())) return; // edited while translating
+            chatting$typedText = now;
+            chatting$translatedText = translated;
+            input.setValue(translated);
+        });
+    }
+
+    @Unique
     private void chatting$deleteAction(ChatComponentAccessor acc, int lineIndex) {
         if (chatting$shortcutHeld) {
             //~ if =1.8.9 'GuiMessage.Line' -> 'ChatMessage'
@@ -464,12 +686,18 @@ public abstract class ChatScreenMixin extends Screen {
         *///?}
         ChatComponentAccessor acc = (ChatComponentAccessor) chat;
 
-        int x = width - 12;
+        // the buttons start at the bottom left, above the typing box
+        int x = 2;
         int y = height - CHATTING$SEARCH_BOX_BOTTOM_MARGIN + CHATTING$GLOBAL_BUTTON_Y_OFFSET;
+        if (cfg.getChatTranslateInput()) {
+            chatting$globalButton(graphics, Textures.TRANSLATE, x, y, mouseX, mouseY, chatting$translateInputTooltip(),
+                    this::chatting$translateInput);
+            x += ChatButtons.BUTTON_WIDTH + 2;
+        }
         if (cfg.getChatScreenshot()) {
             chatting$globalButton(graphics, Textures.SCREENSHOT, x, y, mouseX, mouseY, CHATTING$SCREENSHOT_TOOLTIP,
                     () -> ChatScreenshot.copyImage(chatting$visibleLines(chat, acc)));
-            x -= ChatButtons.BUTTON_WIDTH + 2;
+            x += ChatButtons.BUTTON_WIDTH + 2;
         }
         if (cfg.getChatDeleteHistory()) {
             chatting$globalButton(graphics, Textures.DELETE, x, y, mouseX, mouseY, CHATTING$DELETE_HISTORY_TOOLTIP,
@@ -482,11 +710,16 @@ public abstract class ChatScreenMixin extends Screen {
                         acc.chatting$getAllMessages().clear();
                     });
                     *///?}
-            x -= ChatButtons.BUTTON_WIDTH + 2;
+            x += ChatButtons.BUTTON_WIDTH + 2;
         }
         if (cfg.getChatSearch()) {
             chatting$globalButton(graphics, Textures.SEARCH, x, y, mouseX, mouseY, CHATTING$SEARCH_TOOLTIP,
                     this::chatting$toggleSearch);
+        }
+        // the language selector is alone at the bottom right
+        if (cfg.getChatLanguageSelect()) {
+            chatting$globalButton(graphics, Textures.LANGUAGE, chatting$languageButtonX(), y, mouseX, mouseY,
+                    chatting$languageTooltip(), this::chatting$toggleLanguagePopup);
         }
     }
 
@@ -501,7 +734,7 @@ public abstract class ChatScreenMixin extends Screen {
     //? if > 1.8.9 {
     @Unique
     private void chatting$offsetNoChatReportsButtons() {
-        if (!ChatButtons.hasGlobalButtons()) return;
+        if (!ChatButtons.hasRightButton()) return;
         if (!FabricLoader.getInstance().isModLoaded(CHATTING$NO_CHAT_REPORTS_ID)) return;
 
         int ncrY = height - CHATTING$NO_CHAT_REPORTS_BUTTON_BOTTOM_MARGIN;
@@ -724,21 +957,21 @@ public abstract class ChatScreenMixin extends Screen {
     //? if >=1.21.10 {
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
     private void chatting$clickTabs(MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
-        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && ChatTabsRenderer.INSTANCE.click(event.x(), event.y(), event.hasShiftDown())) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && (chatting$languageClick(event.x(), event.y()) || ChatTabsRenderer.INSTANCE.click(event.x(), event.y(), event.hasShiftDown()))) {
             cir.setReturnValue(true);
         }
     }
     //?} elif > 1.8.9 {
     /*@Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
     private void chatting$clickTabs(double mouseX, double mouseY, int button, CallbackInfoReturnable<Boolean> cir) {
-        if (button == InputConstants.MOUSE_BUTTON_LEFT && ChatTabsRenderer.INSTANCE.click(mouseX, mouseY, Screen.hasShiftDown())) {
+        if (button == InputConstants.MOUSE_BUTTON_LEFT && (chatting$languageClick(mouseX, mouseY) || ChatTabsRenderer.INSTANCE.click(mouseX, mouseY, Screen.hasShiftDown()))) {
             cir.setReturnValue(true);
         }
     }
     *///?} else {
     /*@Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
     private void chatting$clickTabs(int mouseX, int mouseY, int button, CallbackInfo ci) {
-        if (Platform.compatibility().keys().mouseFromNative(button) == InputConstants.MOUSE_BUTTON_LEFT && ChatTabsRenderer.INSTANCE.click(mouseX, mouseY, Screen.isShiftDown())) {
+        if (Platform.compatibility().keys().mouseFromNative(button) == InputConstants.MOUSE_BUTTON_LEFT && (chatting$languageClick(mouseX, mouseY) || ChatTabsRenderer.INSTANCE.click(mouseX, mouseY, Screen.isShiftDown()))) {
             ci.cancel();
         }
     }
