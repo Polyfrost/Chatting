@@ -264,6 +264,14 @@ public class ChatComponentMixin implements ChatComponentHook {
     //?} else {
     /*@Unique
     private int chatting$newLines;
+    @Unique
+    @Nullable
+    private GuiMessage chatting$refreshedMessage;
+
+    @Inject(method = "rescaleChat", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/ChatComponent;addMessage(Lnet/minecraft/network/chat/Component;IIZ)V"))
+    private void chatting$trackRefreshed(CallbackInfo ci, @Local GuiMessage message) {
+        chatting$refreshedMessage = message;
+    }
 
     // 1.8.9 adds history and display lines together, so keep filtered messages in history
     @Inject(method = "addMessage(Lnet/minecraft/network/chat/Component;IIZ)V", at = @At("HEAD"), cancellable = true)
@@ -307,20 +315,13 @@ public class ChatComponentMixin implements ChatComponentHook {
     }
 
     @Inject(method = "addMessage(Lnet/minecraft/network/chat/Component;IIZ)V", at = @At("RETURN"))
-    @SuppressWarnings("ReferenceEquality") // the entry vanilla just added holds this exact component
     private void chatting$endDisplayQueue(Component component, int chatLineId, int updateCounter, boolean displayOnly, CallbackInfo ci) {
         if (!chatting$addingMessage) return;
         chatting$addingMessage = false;
         int delta = chatScrollbarPos - chatting$scrollPosBefore;
         if (delta != 0) ChatScrolling.INSTANCE.shift(delta);
         // the history entry only exists after vanilla adds it
-        GuiMessage parent = null;
-        for (GuiMessage entry : allMessages) {
-            if (entry.content() == component) {
-                parent = entry;
-                break;
-            }
-        }
+        GuiMessage parent = displayOnly ? chatting$refreshedMessage : allMessages.get(0);
         // wrapped lines are inserted at the front, so index 0 ends the entry
         int count = Math.min(chatting$newLines, trimmedMessages.size());
         for (int i = 0; i < count; i++) {
@@ -404,6 +405,8 @@ public class ChatComponentMixin implements ChatComponentHook {
     @Inject(method = "refreshTrimmedMessages", at = @At("RETURN"))
     private void chatting$endRefresh(CallbackInfo ci) {
         chatting$refreshing = false;
+        //? if = 1.8.9
+        //chatting$refreshedMessage = null;
     }
 
     //? if = 1.8.9 {

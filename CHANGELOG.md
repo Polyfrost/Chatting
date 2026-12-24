@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Fixed deleting a message jumping chat back to the bottom
 - Fixed deleting a message in a chat tab doing nothing or hiding other messages
+- Fixed chat freezing on 1.8.9 with a long chat history
 
 ## [3.2.10] - 2026-12-24
 
