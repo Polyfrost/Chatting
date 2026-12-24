@@ -28,6 +28,7 @@ import org.polyfrost.chatting.chat.ChatHover;
 import org.polyfrost.chatting.chat.ChatScrolling;
 import org.polyfrost.chatting.chat.ChatSearch;
 import org.polyfrost.chatting.chat.ChatTabs;
+import org.polyfrost.chatting.chat.OwnMessages;
 import org.polyfrost.chatting.chat.RoundedChat;
 import org.polyfrost.chatting.chat.SmoothChat;
 import org.polyfrost.chatting.config.ChattingConfig;
@@ -47,6 +48,7 @@ import java.util.List;
 import net.minecraft.client.gui.Font;
 //? if > 1.8.9 <=1.21.10 {
 /*import com.llamalad7.mixinextras.sugar.Local;
+import net.minecraft.network.chat.FormattedText;
 import net.minecraft.util.FormattedCharSequence;
 *///?}
 //? if <26 {
@@ -211,6 +213,9 @@ public class ChatComponentMixin implements ChatComponentHook {
     private PlayerInfo chatting$lastHeadOwner;
 
     @Unique
+    private boolean chatting$pendingOwn;
+
+    @Unique
     private boolean chatting$addingMessage;
     @Unique
     private int chatting$scrollPosBefore;
@@ -221,6 +226,7 @@ public class ChatComponentMixin implements ChatComponentHook {
 
     @Inject(method = "addMessageToDisplayQueue", at = @At("HEAD"), cancellable = true)
     private void chatting$detectHead(GuiMessage guiMessage, CallbackInfo ci) {
+        chatting$pendingOwn = OwnMessages.INSTANCE.shouldHighlight((Component) guiMessage.content());
         if (ChatTabs.INSTANCE.shouldFilter() && !ChatTabs.INSTANCE.shouldRender((Component) guiMessage.content())) {
             ci.cancel();
             return;
@@ -240,6 +246,7 @@ public class ChatComponentMixin implements ChatComponentHook {
         if (!chatting$refreshing) SmoothChat.INSTANCE.start();
         chatting$addingMessage = true;
         chatting$scrollPosBefore = chatScrollbarPos;
+        OwnMessages.styling = chatting$pendingOwn;
     }
 
     @ModifyExpressionValue(method = "addMessageToDisplayQueue", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/Mth;floor(D)I"))
@@ -250,6 +257,7 @@ public class ChatComponentMixin implements ChatComponentHook {
 
     @Inject(method = "addMessageToDisplayQueue", at = @At("RETURN"))
     private void chatting$endDisplayQueue(GuiMessage guiMessage, CallbackInfo ci) {
+        OwnMessages.styling = false;
         if (!chatting$addingMessage) return;
         chatting$addingMessage = false;
         int delta = chatScrollbarPos - chatting$scrollPosBefore;
@@ -260,6 +268,7 @@ public class ChatComponentMixin implements ChatComponentHook {
     private void chatting$applyHead(Object element) {
         if (!chatting$refreshing) SmoothChat.INSTANCE.addLine(((GuiMessage.Line) element).content());
         ((ChatLineHook) element).chatting$setParent(chatting$currentMessage);
+        ((ChatLineHook) element).chatting$setOwn(chatting$pendingOwn);
         if (chatting$headConsumed) return;
         chatting$headConsumed = true;
         ((ChatLineHook) element).chatting$setPlayerInfo(chatting$pendingHead);
@@ -273,6 +282,7 @@ public class ChatComponentMixin implements ChatComponentHook {
     // 1.8.9 adds history and display lines together, so keep filtered messages in history
     @Inject(method = "addMessage(Lnet/minecraft/network/chat/Component;IIZ)V", at = @At("HEAD"), cancellable = true)
     private void chatting$detectHead(Component component, int chatLineId, int updateCounter, boolean displayOnly, CallbackInfo ci) {
+        chatting$pendingOwn = OwnMessages.INSTANCE.shouldHighlight(component);
         if ((ChatTabs.INSTANCE.shouldFilter() && !ChatTabs.INSTANCE.shouldRender(component))
             || (ChatSearch.INSTANCE.shouldFilter() && !ChatSearch.INSTANCE.matches(component))) {
             chatting$keepInHistory(component, chatLineId, updateCounter, displayOnly);
@@ -306,6 +316,11 @@ public class ChatComponentMixin implements ChatComponentHook {
         return width - 10;
     }
 
+    @ModifyArg(method = "addMessage(Lnet/minecraft/network/chat/Component;IIZ)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/TextRenderUtils;wrapText(Lnet/minecraft/network/chat/Component;ILnet/minecraft/client/gui/Font;ZZ)Ljava/util/List;"), index = 0)
+    private Component chatting$styleOwn(Component text) {
+        return chatting$pendingOwn ? OwnMessages.style(text) : text;
+    }
+
     @Inject(method = "addMessage(Lnet/minecraft/network/chat/Component;IIZ)V", at = @At("RETURN"))
     private void chatting$endDisplayQueue(Component component, int chatLineId, int updateCounter, boolean displayOnly, CallbackInfo ci) {
         if (!chatting$addingMessage) return;
@@ -333,11 +348,19 @@ public class ChatComponentMixin implements ChatComponentHook {
     private void chatting$applyHead(Object element) {
         chatting$newLines++;
         if (!chatting$refreshing) SmoothChat.INSTANCE.addLine((ChatMessage) element);
+        ((ChatLineHook) element).chatting$setOwn(chatting$pendingOwn);
         if (chatting$headConsumed) return;
         chatting$headConsumed = true;
         ((ChatLineHook) element).chatting$setPlayerInfo(chatting$pendingHead);
         ((ChatLineHook) element).chatting$setHeadHidden(chatting$pendingHideHead);
         ChatHeads.INSTANCE.tag((ChatMessage) element, chatting$pendingHead, chatting$pendingHideHead);
+    }
+    *///?}
+
+    //? if > 1.8.9 <=1.21.10 {
+    /*@ModifyArg(method = "addMessageToDisplayQueue", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/ComponentRenderUtils;wrapComponents(Lnet/minecraft/network/chat/FormattedText;ILnet/minecraft/client/gui/Font;)Ljava/util/List;"), index = 0)
+    private FormattedText chatting$styleOwn(FormattedText text) {
+        return chatting$pendingOwn ? OwnMessages.style(text) : text;
     }
     *///?}
 
@@ -600,7 +623,7 @@ public class ChatComponentMixin implements ChatComponentHook {
         if (focused && chatting$highlighted(line)) {
             color = ChattingConfig.INSTANCE.getHoveredChatBackgroundColor().getArgb();
         } else {
-            color = ChatBackground.tint(color);
+            color = ChatBackground.tint(color, line);
         }
         int chatBottom = RoundedChat.chatBottom(graphics.guiHeight());
         // render loop iterates bottom to top so the top line comes from the precomputed visible line count
@@ -695,7 +718,7 @@ public class ChatComponentMixin implements ChatComponentHook {
         int top = args.get(1);
         int right = (int) args.get(2) + chatting$buttonBackgroundWidth();
         int bottom = args.get(3);
-        int color = ChatBackground.tint(vanillaColor);
+        int color = ChatBackground.tintLine(vanillaColor, -bottom / 9 + ChatHover.scrollPos());
         if (minecraft.screen instanceof ChatScreen && chatting$highlighted(bottom)) {
             color = ChattingConfig.INSTANCE.getHoveredChatBackgroundColor().getArgb();
         }
@@ -752,6 +775,7 @@ public class ChatComponentMixin implements ChatComponentHook {
     @WrapOperation(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Font;drawWithShadow(Ljava/lang/String;FFI)I"))
     private int chatting$renderLine(Font font, String text, float x, float y, int color, Operation<Integer> original, @Local ChatMessage line) {
         color = SmoothChat.INSTANCE.fadeColor(line, color);
+        if (((ChatLineHook) line).chatting$isOwn()) color = OwnMessages.textColor(color);
         float dx = chatting$drawHead(line, x, y, color >>> 24);
         Chatting.noShadowPass = ChattingConfig.INSTANCE.getTextRenderType() == 0;
         try {

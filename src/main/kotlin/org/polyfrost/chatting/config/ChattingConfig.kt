@@ -22,21 +22,21 @@ object ChattingConfig : Config(
 ) {
 
     @Switch(
-        title = "Global Mod Toggle", category = "General",
-        description = "Toggle all mod features on or off."
+        title = "Enabled", category = "General",
+        description = "Turn all Chatting features on or off."
     )
     var modEnabled = true
 
     @Dropdown(
-        title = "Text Render Type", category = "General", options = ["No Shadow", "Shadow"],
-        description = "Specifies how text should be rendered in the chat. Shadow displays a drop shadow behind the text (the vanilla style); No Shadow renders the text flat."
+        title = "Text Shadow", category = "General", options = ["Off", "On"],
+        description = "Draw a shadow behind chat text, like vanilla."
     )
     var textRenderType = 1
         get() = if (modEnabled) field else 1
 
     @Color(
-        title = "Chat Background Color", category = "General",
-        description = "The color of the chat background. Opacity stacks with Minecraft's own chat background opacity."
+        title = "Chat Background Color & Opacity", category = "General",
+        description = "Set the opacity with the color picker's alpha slider. Minecraft's Chat Settings > Text Background Opacity also applies on top."
     )
     var chatBackgroundColor = PolyColor.rgba(0, 0, 0, 255)
 
@@ -47,10 +47,17 @@ object ChattingConfig : Config(
     var separateUnfocusedBackground = false
 
     @Color(
-        title = "Unfocused Chat Background Color", category = "General",
-        description = "The color of the chat background while chat is closed. Opacity stacks with Minecraft's own chat background opacity."
+        title = "Closed Chat Background Color & Opacity", category = "General",
+        description = "Background while chat is closed. Set the opacity with the color picker's alpha slider."
     )
     var unfocusedChatBackgroundColor = PolyColor.rgba(0, 0, 0, 255)
+
+    @Switch(
+        title = "Hover Highlight", category = "General",
+        description = "Show the hover background and per-message buttons when pointing at a chat message."
+    )
+    var hoverHighlight = true
+        get() = modEnabled && field
 
     @Color(
         title = "Hover Message Background Color", category = "General",
@@ -91,6 +98,44 @@ object ChattingConfig : Config(
         description = "Makes clickable links in chat blue and underlined.",
     )
     var underlinedLinks = false
+
+    @Switch(
+        title = "Highlight Own Messages", category = "Own Messages",
+        description = "Highlight messages you send."
+    )
+    var highlightOwnMessages = false
+        get() = modEnabled && field
+
+    @Switch(
+        title = "Own Message Background", category = "Own Messages",
+        description = "Fill the background of your own messages with the color below."
+    )
+    var ownMessageBackground = true
+
+    @Color(
+        title = "Own Message Color", category = "Own Messages",
+        description = "The background color of your own messages. Opacity stacks with Minecraft's own chat background opacity."
+    )
+    var ownMessageColor = PolyColor.rgba(40, 90, 140, 255)
+
+    @Switch(
+        title = "Color Own Message Text", category = "Own Messages",
+        description = "Draw the text of your own messages in the color below, replacing their formatting colors."
+    )
+    var colorOwnMessageText = false
+
+    @Color(
+        title = "Own Message Text Color", category = "Own Messages",
+        description = "The text color of your own messages.",
+        alpha = false
+    )
+    var ownMessageTextColor = PolyColor.rgba(255, 170, 0, 255)
+
+    @Switch(
+        title = "Bold Own Messages", category = "Own Messages",
+        description = "Make the text of your own messages bold."
+    )
+    var boldOwnMessages = false
 
     @Include
     var chatWindowMoved = false
@@ -135,6 +180,26 @@ object ChattingConfig : Config(
     )
     var unfocusedChatHeight = 90
         get() = field.coerceIn(20, 2160)
+
+    @Color(
+        title = "Input Box Background Color & Opacity", category = "Input Box",
+        description = "Set the opacity with the color picker's alpha slider. The highest opacity is the same as vanilla's input box."
+    )
+    var inputBackgroundColor = PolyColor.rgba(0, 0, 0, 255)
+
+    @Switch(
+        title = "Rounded Input Box Corners", category = "Input Box",
+        description = "Round the corners of the chat input box."
+    )
+    var roundedInputCorners = false
+        get() = modEnabled && field
+
+    @Slider(
+        title = "Corner Radius", category = "Input Box",
+        description = "Radius of the rounded input box corners, in GUI pixels.",
+        min = 1f, max = 6f, step = 1f
+    )
+    var inputCornerRadius = 4f
 
     @Switch(
         title = "Chat Peek", category = "Chat Peek",
@@ -250,7 +315,7 @@ object ChattingConfig : Config(
         get() = modEnabled && field
 
     @Switch(
-        title = "Only Click Copy Chat Message when Holding Shortcut Key", category = "Buttons",
+        title = "Copy Only While Holding Ctrl", category = "Buttons",
         description = "Only allow right clicking on a chat message to copy it when holding Ctrl (Cmd on macOS)."
     )
     var rightClickCopyCtrl = true
@@ -297,8 +362,8 @@ object ChattingConfig : Config(
     var improvedHeads = true
 
     @Dropdown(
-        title = "Chat Head Shadow", category = "Chat Heads", options = ["Off", "Normal", "Legacy"],
-        description = "Draw a drop shadow behind the chat head. Normal darkens the head texture, Legacy uses a single averaged color.",
+        title = "Chat Head Shadow", category = "Chat Heads", options = ["Off", "Detailed", "Simple"],
+        description = "Draw a shadow behind the chat head. Detailed is a darker copy of the head, Simple is one solid color.",
     )
     var chatHeadShadow = 0
 
@@ -309,8 +374,8 @@ object ChattingConfig : Config(
     var centerChatHeads = false
 
     @Switch(
-        title = "Offset Non-Player Messages", category = "Chat Heads",
-        description = "Offset all messages, even if a player has not been detected.",
+        title = "Line Up All Messages", category = "Chat Heads",
+        description = "Leave room for a chat head on every message, even ones not sent by a player.",
     )
     var offsetNonPlayerMessages = false
 
@@ -409,9 +474,21 @@ object ChattingConfig : Config(
     }
 
     init {
+        addDependency("hoveredChatBackgroundColor", "hoverHighlight")
+        addDependency("chatCopy", "hoverHighlight")
+        addDependency("chatDelete", "hoverHighlight")
+        addDependency("extendBG", "hoverHighlight")
         addDependency("rightClickCopyCtrl", "rightClickCopy")
+        addDependency("ownMessageBackground", "highlightOwnMessages")
+        addDependency("ownMessageColor", "highlightOwnMessages")
+        addDependency("ownMessageColor", "ownMessageBackground")
+        addDependency("colorOwnMessageText", "highlightOwnMessages")
+        addDependency("ownMessageTextColor", "highlightOwnMessages")
+        addDependency("ownMessageTextColor", "colorOwnMessageText")
+        addDependency("boldOwnMessages", "highlightOwnMessages")
         addDependency("chatCornerRadius", "roundedChatCorners")
         addDependency("unfocusedChatBackgroundColor", "separateUnfocusedBackground")
+        addDependency("inputCornerRadius", "roundedInputCorners")
         addDependency("fadeTime", "fade")
         addDependency("offsetNonPlayerMessages", "showChatHeads")
         addDependency("hideChatHeadOnConsecutiveMessages", "showChatHeads")
@@ -441,6 +518,10 @@ object ChattingConfig : Config(
             ChatDimensions.refresh()
         }
         addCallback("peekMode") { Chatting.peeking = false }
+        addCallback("highlightOwnMessages") { ChatDimensions.refresh() }
+        addCallback("colorOwnMessageText") { ChatDimensions.refresh() }
+        addCallback("ownMessageTextColor") { ChatDimensions.refresh() }
+        addCallback("boldOwnMessages") { ChatDimensions.refresh() }
         addCallback("showChatHeads") { ChatHeadsCompat.reevaluate(); ChatDimensions.refresh() }
         addCallback("offsetNonPlayerMessages") { ChatDimensions.refresh() }
         addCallback("smoothChat") { ChatImpressiveAnimationCompat.reevaluate() }
