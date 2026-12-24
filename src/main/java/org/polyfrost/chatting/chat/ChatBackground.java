@@ -39,7 +39,7 @@ public final class ChatBackground {
     }
 
     public static int tint(int color, @Nullable Object line) {
-        if (line != null && ChattingConfig.INSTANCE.getHighlightOwnMessages() && ((ChatLineHook) line).chatting$isOwn()) return scale(color, ChattingConfig.INSTANCE.getOwnMessageColor().getArgb());
+        if (line != null && ChattingConfig.INSTANCE.getHighlightOwnMessages() && ChattingConfig.INSTANCE.getOwnMessageBackground() && ((ChatLineHook) line).chatting$isOwn()) return scale(color, ChattingConfig.INSTANCE.getOwnMessageColor().getArgb());
         return tint(color);
     }
 

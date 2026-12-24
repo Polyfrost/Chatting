@@ -106,4 +106,12 @@ class OwnMessagesTest {
         Assertions.assertFalse(isOwn("§6Winner: §bbeber"))
         Assertions.assertFalse(isOwn("alice: hey beber"))
     }
+
+    @Test
+    fun `restyling keeps bold through color codes`() {
+        Assertions.assertEquals("§b§l[MVP§c§l+§b§l] Beber§f§l: hi", OwnMessages.restyleCodes("§b[MVP§c+§b] Beber§f: hi", false, true))
+        Assertions.assertEquals("§r§l[MVP§r§l+] hi", OwnMessages.restyleCodes("§B[MVP§c+] hi", true, true))
+        Assertions.assertEquals("§r[MVP§r+§o] hi", OwnMessages.restyleCodes("§b[MVP§R+§o] hi", true, false))
+        Assertions.assertEquals("§b hi", OwnMessages.restyleCodes("§b hi", false, false))
+    }
 }
