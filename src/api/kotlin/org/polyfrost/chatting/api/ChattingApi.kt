@@ -6,8 +6,8 @@ import java.util.ServiceLoader
  * Lets other mods place their own button next to Chatting's buttons on the chat screen, in the same style.
  *
  * It works from any client entrypoint on, even if Chatting's own hasn't run yet, but the saved settings may not be
- * loaded at that point. Call the functions on the render thread. They read the current settings and allocate nothing,
- * so ask again for every frame instead of keeping the result.
+ * loaded at that point. Call the functions on the render thread. They read the current settings and allocate nothing
+ * after the first call, so ask again for every frame instead of keeping the result.
  */
 public object ChattingApi {
     // not set by the entrypoint, because other mods' entrypoints can run first
