@@ -11,23 +11,18 @@ import org.polyfrost.chatting.config.ChattingConfig;
 // rounded corners are approximated as horizontal strips under a downscaled pose so the arc rasterizes at screen resolution
 public final class RoundedChat {
 
-    // most strip rows per unit, enough for scale products up to 8
-    private static final int MAX_SUBPIXELS = 8;
-
-    // corner insets per subpixel radius, filled lazily and only touched on the render thread
-    private static final int[][] INSETS = new int[16 * MAX_SUBPIXELS + 1][];
+    // strip rows per chat pixel covers scale products up to 8
+    private static final int SUBPIXELS = 8;
 
     @FunctionalInterface
     public interface FillSink {
         void fill(int x1, int y1, int x2, int y2, int color);
     }
 
+    // runs body with the pose scaled by factor so sink coordinates inside body are in 1/factor units
+    @FunctionalInterface
     public interface PoseScaler {
-        // runs body with the pose scaled by factor so sink coordinates inside body are in 1/factor units
         void scaled(float factor, Runnable body);
-
-        // how many gui pixels one sink unit currently covers vertically
-        float scale();
     }
 
     private RoundedChat() {
@@ -45,76 +40,34 @@ public final class RoundedChat {
 
     //? if >=1.21.6 {
     public static PoseScaler scaler(Matrix3x2fStack pose) {
-        return new PoseScaler() {
-            @Override
-            public void scaled(float factor, Runnable body) {
-                pose.pushMatrix();
-                pose.scale(factor, factor);
-                body.run();
-                pose.popMatrix();
-            }
-
-            @Override
-            public float scale() {
-                return Math.abs(pose.m11());
-            }
+        return (factor, body) -> {
+            pose.pushMatrix();
+            pose.scale(factor, factor);
+            body.run();
+            pose.popMatrix();
         };
     }
-    //?} elif > 1.8.9 {
+    //?} else {
     /*public static PoseScaler scaler(PoseStack pose) {
-        return new PoseScaler() {
-            @Override
-            public void scaled(float factor, Runnable body) {
-                pose.pushPose();
-                pose.scale(factor, factor, 1f);
-                body.run();
-                pose.popPose();
-            }
-
-            @Override
-            public float scale() {
-                return Math.abs(pose.last().pose().m11());
-            }
-        };
-    }
-    *///?} else {
-    /*// the legacy pose wraps the GL matrix stack so the caller states the scale it has applied
-    public static PoseScaler scaler(PoseStack pose, float scale) {
-        return new PoseScaler() {
-            @Override
-            public void scaled(float factor, Runnable body) {
-                pose.pushPose();
-                pose.scale(factor, factor, 1f);
-                body.run();
-                pose.popPose();
-            }
-
-            @Override
-            public float scale() {
-                return scale;
-            }
+        return (factor, body) -> {
+            pose.pushPose();
+            pose.scale(factor, factor, 1f);
+            body.run();
+            pose.popPose();
         };
     }
     *///?}
 
-    // strip rows per sink unit, one per screen pixel so no strip is thinner than what can be drawn
-    private static int subpixels(PoseScaler poser) {
-        float pixels = (float) Minecraft.getInstance().getWindow().getGuiScale() * poser.scale();
-        return Math.max(1, Math.min(MAX_SUBPIXELS, (int) Math.ceil(pixels - 0.001f)));
-    }
-
     // emitted strips are disjoint so translucent colors blend exactly once per pixel
     public static void fill(FillSink sink, PoseScaler poser, int x1, int y1, int x2, int y2, int color,
                             boolean roundTop, boolean roundBottom) {
-        int radius = enabled() ? Math.round(ChattingConfig.INSTANCE.getChatCornerRadius()) : 0;
-        fill(sink, poser, x1, y1, x2, y2, color, radius, roundTop, roundBottom);
+        fill(sink, poser, x1, y1, x2, y2, color, enabled() ? Math.round(ChattingConfig.INSTANCE.getChatCornerRadius()) : 0, roundTop, roundBottom);
     }
 
-    // a radius of 0 or less draws a plain rectangle
     public static void fill(FillSink sink, PoseScaler poser, int x1, int y1, int x2, int y2, int color,
                             int cornerRadius, boolean roundTop, boolean roundBottom) {
         int w = x2 - x1, h = y2 - y1;
-        if (cornerRadius <= 0 || (!roundTop && !roundBottom) || w <= 0 || h <= 0) {
+        if ((!roundTop && !roundBottom) || w <= 0 || h <= 0) {
             sink.fill(x1, y1, x2, y2, color);
             return;
         }
@@ -124,48 +77,35 @@ public final class RoundedChat {
             return;
         }
         int radius = r;
-        int sub = subpixels(poser);
-        if (sub == 1) {
-            emitStrips(sink, x1, y1, x2, y2, color, roundTop, roundBottom, radius, 1);
-            return;
-        }
-        poser.scaled(1f / sub, () -> emitStrips(sink, x1, y1, x2, y2, color, roundTop, roundBottom, radius, sub));
+        poser.scaled(1f / SUBPIXELS, () -> emitStrips(sink, x1, y1, x2, y2, color, roundTop, roundBottom, radius));
     }
 
     private static void emitStrips(FillSink sink, int x1, int y1, int x2, int y2, int color,
-                                   boolean roundTop, boolean roundBottom, int radius, int sub) {
-        int sx1 = x1 * sub, sy1 = y1 * sub, sx2 = x2 * sub, sy2 = y2 * sub;
-        int r = radius * sub;
-        int[] insets = insets(r);
+                                   boolean roundTop, boolean roundBottom, int radius) {
+        int sx1 = x1 * SUBPIXELS, sy1 = y1 * SUBPIXELS, sx2 = x2 * SUBPIXELS, sy2 = y2 * SUBPIXELS;
+        int r = radius * SUBPIXELS;
         int topR = roundTop ? r : 0, botR = roundBottom ? r : 0;
         if (sy1 + topR < sy2 - botR) sink.fill(sx1, sy1 + topR, sx2, sy2 - botR, color);
         for (int i = 0; i < topR; ) {
-            int inset = insets[i];
+            int inset = inset(i, r);
             int j = i + 1;
-            while (j < topR && insets[j] == inset) j++;
+            while (j < topR && inset(j, r) == inset) j++;
             sink.fill(sx1 + inset, sy1 + i, sx2 - inset, sy1 + j, color);
             i = j;
         }
         for (int i = 0; i < botR; ) {
-            int inset = insets[i];
+            int inset = inset(i, r);
             int j = i + 1;
-            while (j < botR && insets[j] == inset) j++;
+            while (j < botR && inset(j, r) == inset) j++;
             sink.fill(sx1 + inset, sy2 - j, sx2 - inset, sy2 - i, color);
             i = j;
         }
     }
 
-    // circle equation x inset for each row of a radius r corner sampled at row center with row 0 outermost
-    private static int[] insets(int r) {
-        int[] cached = r < INSETS.length ? INSETS[r] : null;
-        if (cached != null) return cached;
-        int[] insets = new int[r];
-        for (int i = 0; i < r; i++) {
-            double dy = r - i - 0.5;
-            double dx = Math.sqrt((double) r * r - dy * dy);
-            insets[i] = Math.max(0, (int) Math.round(r - dx));
-        }
-        if (r < INSETS.length) INSETS[r] = insets;
-        return insets;
+    // circle equation x inset for row i of a radius r corner sampled at row center with row 0 outermost
+    private static int inset(int i, int r) {
+        double dy = r - i - 0.5;
+        double dx = Math.sqrt((double) r * r - dy * dy);
+        return Math.max(0, (int) Math.round(r - dx));
     }
 }

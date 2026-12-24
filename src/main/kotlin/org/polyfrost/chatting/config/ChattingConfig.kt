@@ -150,8 +150,8 @@ object ChattingConfig : Config(
         get() = field.coerceIn(20, 2160)
 
     @Color(
-        title = "Input Box Background Color", category = "Input Box",
-        description = "The color of the chat input box background. Opacity stacks with Minecraft's own text background opacity."
+        title = "Input Box Background Color & Opacity", category = "Input Box",
+        description = "Set the opacity with the color picker's alpha slider. The highest opacity is the same as vanilla's input box."
     )
     var inputBackgroundColor = PolyColor.rgba(0, 0, 0, 255)
 

@@ -710,9 +710,7 @@ public class ChatComponentMixin implements ChatComponentHook {
         boolean rounded = ChattingConfig.INSTANCE.getRoundedChatCorners();
         int lineIndex = -bottom / 9;
         int[] bounds = rounded ? chatting$roundedBounds(ticks) : null;
-        // vanilla has applied the chat scale and the chat window pose adds its own on top
-        float poseScale = (float) ((ChatComponentAccessor) (Object) this).chatting$getScale() * (chatting$posed ? ChatWindowHud.chatScale() : 1f);
-        RoundedChat.fill(GuiElement::fill, RoundedChat.scaler(new PoseStack(), poseScale), left, top, right, bottom, color, rounded && lineIndex == bounds[1], rounded && lineIndex == bounds[0]);
+        RoundedChat.fill(GuiElement::fill, RoundedChat.scaler(new PoseStack()), left, top, right, bottom, color, rounded && lineIndex == bounds[1], rounded && lineIndex == bounds[0]);
         args.set(2, right);
         args.set(4, vanillaColor & 0x00FFFFFF);
     }
