@@ -430,6 +430,9 @@ object ChattingConfig : Config(
 
     init {
         addDependency("hoveredChatBackgroundColor", "hoverHighlight")
+        addDependency("chatCopy", "hoverHighlight")
+        addDependency("chatDelete", "hoverHighlight")
+        addDependency("extendBG", "hoverHighlight")
         addDependency("rightClickCopyCtrl", "rightClickCopy")
         addDependency("ownMessageColor", "highlightOwnMessages")
         addDependency("chatCornerRadius", "roundedChatCorners")
