@@ -41,5 +41,12 @@
     },
     "breaks": {
         "chatpatches": "*"
+    },
+    "custom": {
+        "modmenu": {
+            "links": {
+                "modmenu.discord": "https://discord.gg/polyfrost"
+            }
+        }
     }
 }
