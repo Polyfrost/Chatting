@@ -13,10 +13,13 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;
 import org.polyfrost.chatting.chat.ChatButtons;
+import org.polyfrost.chatting.chat.ChatHeads;
 import org.polyfrost.chatting.chat.ChatHover;
 import org.polyfrost.chatting.chat.ChatScreenshot;
+import org.polyfrost.chatting.chat.ChatScrolling;
 import org.polyfrost.chatting.chat.ChatSearch;
 import org.polyfrost.chatting.chat.ChatShortcuts;
 import org.polyfrost.chatting.chat.ChatTabs;
@@ -419,7 +422,9 @@ public abstract class ChatScreenMixin extends Screen {
         if (chatting$shortcutHeld) {
             //~ if =1.8.9 'GuiMessage.Line' -> 'ChatMessage'
             List<GuiMessage.Line> visible = acc.chatting$getTrimmedMessages();
-            if (lineIndex < visible.size()) visible.remove(lineIndex);
+            if (lineIndex >= visible.size()) return;
+            visible.remove(lineIndex);
+            chatting$keepScroll(acc, lineIndex < acc.chatting$getScrollbarPos() ? 1 : 0);
             return;
         }
         chatting$deleteForLine(acc, lineIndex);
@@ -448,11 +453,60 @@ public abstract class ChatScreenMixin extends Screen {
         for (int i = 0; i < all.size(); i++) {
             if (all.get(i) != parent) continue;
             all.remove(i);
-            acc.chatting$refreshTrimmedMessages();
+            chatting$removeLines(acc, parent);
             return;
         }
     }
 
+    // a full refresh would re-wrap the whole history and reset the scroll position
+    @Unique
+    //~ if =1.8.9 'GuiMessage' -> 'ChatMessage'
+    private void chatting$removeLines(ChatComponentAccessor acc, GuiMessage parent) {
+        //~ if =1.8.9 'GuiMessage.Line' -> 'ChatMessage'
+        List<GuiMessage.Line> lines = acc.chatting$getTrimmedMessages();
+        int scrollPos = acc.chatting$getScrollbarPos();
+        int first = 0;
+        int removedBelowView = 0;
+        for (int i = lines.size() - 1; i >= 0; i--) {
+            if (((ChatLineHook) (Object) lines.get(i)).chatting$getParent() != parent) continue;
+            lines.remove(i);
+            first = i;
+            if (i < scrollPos) removedBelowView++;
+        }
+        chatting$updateConsecutiveHead(acc, first);
+        chatting$keepScroll(acc, removedBelowView);
+    }
+
+    // the message after a deleted one may have hidden its head because of it
+    @Unique
+    private void chatting$updateConsecutiveHead(ChatComponentAccessor acc, int olderLine) {
+        if (olderLine == 0) return;
+        //~ if =1.8.9 'GuiMessage.Line' -> 'ChatMessage'
+        List<GuiMessage.Line> lines = acc.chatting$getTrimmedMessages();
+        //~ if =1.8.9 'GuiMessage.Line' -> 'ChatMessage'
+        GuiMessage.Line newer = lines.get(olderLine - 1);
+        ChatLineHook newerHook = (ChatLineHook) (Object) newer;
+        PlayerInfo owner = newerHook.chatting$getPlayerInfo();
+        if (owner == null) return;
+        PlayerInfo previousOwner = null;
+        if (olderLine < lines.size()) {
+            int top = ChatHover.entryTop((ChatComponent) acc, olderLine);
+            previousOwner = ((ChatLineHook) (Object) lines.get(top)).chatting$getPlayerInfo();
+        }
+        boolean hidden = ChattingConfig.INSTANCE.getHideChatHeadOnConsecutiveMessages()
+                && ChatHeads.INSTANCE.sameOwner(owner, previousOwner);
+        newerHook.chatting$setHeadHidden(hidden);
+        //~ if =1.8.9 'newer.content()' -> 'newer'
+        ChatHeads.INSTANCE.tag(newer.content(), owner, hidden);
+    }
+
+    @Unique
+    private void chatting$keepScroll(ChatComponentAccessor acc, int removedBelowView) {
+        int before = acc.chatting$getScrollbarPos();
+        // also clamps to the shortened list
+        ((ChatComponent) acc).scrollChat(-removedBelowView);
+        ChatScrolling.INSTANCE.shift(acc.chatting$getScrollbarPos() - before);
+    }
 
     @Unique
     private void chatting$globalButtons(Object graphics, int mouseX, int mouseY) {
