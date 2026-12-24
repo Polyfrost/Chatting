@@ -3,8 +3,11 @@ package org.polyfrost.chatting.chat;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.ChatComponent;
+import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.util.Mth;
+import org.jetbrains.annotations.Nullable;
 import org.polyfrost.chatting.config.ChattingConfig;
+import org.polyfrost.chatting.hook.ChatLineHook;
 import org.polyfrost.chatting.hud.ChatWindowHud;
 import org.polyfrost.chatting.mixin.ChatComponentAccessor;
 import org.polyfrost.oneconfig.api.platform.v1.DesktopHelper;
@@ -19,7 +22,6 @@ import net.minecraft.client.multiplayer.chat.GuiMessage;
 /*import net.minecraft.client.GuiMessage;
 *///?} else {
 /*import net.minecraft.client.gui.ChatMessage;
-import org.polyfrost.chatting.hook.ChatLineHook;
 *///?}
 
 public final class ChatHover {
@@ -88,6 +90,13 @@ public final class ChatHover {
         //~ if =1.8.9 'lines.get(line + 1).endOfEntry()' -> '((ChatLineHook) lines.get(line + 1)).chatting$isEndOfEntry()'
         while (line + 1 < lines.size() && !lines.get(line + 1).endOfEntry()) line++;
         return line;
+    }
+
+    @Nullable
+    public static PlayerInfo entryOwner(ChatComponent chat, int line) {
+        //~ if =1.8.9 'GuiMessage.Line' -> 'ChatMessage'
+        List<GuiMessage.Line> lines = ((ChatComponentAccessor) chat).chatting$getTrimmedMessages();
+        return line < lines.size() ? ((ChatLineHook) (Object) lines.get(entryTop(chat, line))).chatting$getPlayerInfo() : null;
     }
 
     // the drawn scroll position, which lags chatScrollbarPos while smooth scrolling animates

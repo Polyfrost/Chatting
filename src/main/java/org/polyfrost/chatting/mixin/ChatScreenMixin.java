@@ -15,11 +15,14 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;
 import org.polyfrost.chatting.chat.ChatBackground;
 import org.polyfrost.chatting.chat.ChatButtons;
+import org.polyfrost.chatting.chat.ChatHeads;
 import org.polyfrost.chatting.chat.ChatHover;
 import org.polyfrost.chatting.chat.ChatScreenshot;
+import org.polyfrost.chatting.chat.ChatScrolling;
 import org.polyfrost.chatting.chat.ChatSearch;
 import org.polyfrost.chatting.chat.ChatShortcuts;
 import org.polyfrost.chatting.chat.ChatTabs;
@@ -459,14 +462,28 @@ public abstract class ChatScreenMixin extends Screen {
         if (lineIndex < 0 || lineIndex >= trimmed.size()) return;
         //~ if =1.8.9 'GuiMessage' -> 'ChatMessage'
         GuiMessage parent = ((ChatLineHook) (Object) trimmed.get(lineIndex)).chatting$getParent();
-        for (int i = 0; i < all.size(); i++) {
-            if (all.get(i) != parent) continue;
-            all.remove(i);
-            acc.chatting$refreshTrimmedMessages();
-            return;
-        }
-    }
+        ChatComponent chat = (ChatComponent) acc;
+        int bottom = ChatHover.entryBottom(chat, lineIndex);
+        int top = ChatHover.entryTop(chat, lineIndex);
+        all.removeIf(message -> message == parent);
+        trimmed.subList(bottom, top + 1).clear();
 
+        // the next message hides its head when the one before it is from the same player
+        if (bottom > 0) {
+            //~ if =1.8.9 'GuiMessage.Line' -> 'ChatMessage'
+            GuiMessage.Line next = trimmed.get(bottom - 1);
+            PlayerInfo owner = ((ChatLineHook) (Object) next).chatting$getPlayerInfo();
+            boolean hideHead = ChattingConfig.INSTANCE.getHideChatHeadOnConsecutiveMessages()
+                    && ChatHeads.INSTANCE.sameOwner(owner, ChatHover.entryOwner(chat, bottom));
+            ((ChatLineHook) (Object) next).chatting$setHeadHidden(hideHead);
+            //~ if =1.8.9 'next.content()' -> 'next'
+            ChatHeads.INSTANCE.tag(next.content(), owner, hideHead);
+        }
+
+        int scroll = acc.chatting$getScrollbarPos();
+        chat.scrollChat(-Math.max(0, Math.min(scroll, top + 1) - bottom));
+        ChatScrolling.INSTANCE.shift(acc.chatting$getScrollbarPos() - scroll);
+    }
 
     @Unique
     private void chatting$globalButtons(Object graphics, int mouseX, int mouseY) {

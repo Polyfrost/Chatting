@@ -1,6 +1,8 @@
 ## Unreleased changes
 - Improved how the own message highlight detects your messages
 - Removed deleting a single line with Ctrl, the delete button now always deletes the whole message
+- Fixed deleting a message jumping chat back to the bottom
+- Fixed deleting a message in a chat tab doing nothing or hiding other messages
 
 ## 3.2.10
 - Added an own message highlight, with options for the background color, text color and bold text
