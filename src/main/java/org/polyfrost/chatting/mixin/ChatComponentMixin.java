@@ -265,6 +265,8 @@ public class ChatComponentMixin implements ChatComponentHook {
     /*@Unique
     private int chatting$newLines;
     @Unique
+    private boolean chatting$hidden;
+    @Unique
     @Nullable
     private GuiMessage chatting$refreshedMessage;
 
@@ -277,10 +279,10 @@ public class ChatComponentMixin implements ChatComponentHook {
     @Inject(method = "addMessage(Lnet/minecraft/network/chat/Component;IIZ)V", at = @At("HEAD"), cancellable = true)
     private void chatting$detectHead(Component component, int chatLineId, int updateCounter, boolean displayOnly, CallbackInfo ci) {
         chatting$pendingOwn = OwnMessages.INSTANCE.shouldHighlight(component);
-        if ((ChatTabs.INSTANCE.shouldFilter() && !ChatTabs.INSTANCE.shouldRender(component))
-            || (ChatSearch.INSTANCE.shouldFilter() && !ChatSearch.INSTANCE.matches(component))) {
-            chatting$keepInHistory(component, chatLineId, updateCounter, displayOnly);
-            ci.cancel();
+        chatting$hidden = (ChatTabs.INSTANCE.shouldFilter() && !ChatTabs.INSTANCE.shouldRender(component))
+            || (ChatSearch.INSTANCE.shouldFilter() && !ChatSearch.INSTANCE.matches(component));
+        if (chatting$hidden) {
+            if (displayOnly) ci.cancel();
             return;
         }
         chatting$newLines = 0;
@@ -295,12 +297,15 @@ public class ChatComponentMixin implements ChatComponentHook {
         chatting$scrollPosBefore = chatScrollbarPos;
     }
 
-    @Unique
-    private void chatting$keepInHistory(Component component, int chatLineId, int updateCounter, boolean displayOnly) {
-        if (chatLineId != 0) ((ChatComponent) (Object) this).removeMessage(chatLineId);
-        if (displayOnly) return;
-        allMessages.add(0, new GuiMessage(updateCounter, component, chatLineId));
-        while (allMessages.size() > 100) allMessages.remove(allMessages.size() - 1);
+    @WrapOperation(method = "addMessage(Lnet/minecraft/network/chat/Component;IIZ)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/ComponentRenderUtils;wrapText(Lnet/minecraft/network/chat/Component;ILnet/minecraft/client/gui/Font;ZZ)Ljava/util/List;"))
+    private List<Component> chatting$skipHiddenLines(Component text, int width, Font font, boolean keepFormatting, boolean forceColor, Operation<List<Component>> original) {
+        return chatting$hidden ? List.of() : original.call(text, width, font, keepFormatting, forceColor);
+    }
+
+    // vanilla removes the old message with the same ID, which on a refresh is this one
+    @WrapWithCondition(method = "addMessage(Lnet/minecraft/network/chat/Component;IIZ)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/ChatComponent;removeMessage(I)V"))
+    private boolean chatting$keepRefreshed(ChatComponent chat, int id, Component component, int chatLineId, int updateCounter, boolean displayOnly) {
+        return !displayOnly;
     }
 
     @ModifyExpressionValue(method = "addMessage(Lnet/minecraft/network/chat/Component;IIZ)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/Mth;floor(F)I"))
