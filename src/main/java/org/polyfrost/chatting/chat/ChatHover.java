@@ -47,6 +47,7 @@ public final class ChatHover {
     }
 
     public static boolean highlighted(ChatComponent chat, double mouseX, double mouseY, int line) {
+        if (!ChattingConfig.INSTANCE.getHoverHighlight()) return false;
         int hovered = hoveredLine(chat, mouseX, mouseY);
         if (hovered < 0) return false;
         // ctrl click on copy or delete acts on a single line
