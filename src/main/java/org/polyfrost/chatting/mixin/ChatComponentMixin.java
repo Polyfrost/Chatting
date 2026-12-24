@@ -210,9 +210,6 @@ public class ChatComponentMixin implements ChatComponentHook {
     @Unique
     private boolean chatting$headConsumed;
     @Unique
-    private PlayerInfo chatting$lastHeadOwner;
-
-    @Unique
     private boolean chatting$pendingOwn;
 
     @Unique
@@ -241,8 +238,7 @@ public class ChatComponentMixin implements ChatComponentHook {
             ? ChatHeads.INSTANCE.detect((Component) guiMessage.content())
             : null;
         chatting$pendingHideHead = ChattingConfig.INSTANCE.getHideChatHeadOnConsecutiveMessages()
-            && ChatHeads.INSTANCE.sameOwner(chatting$pendingHead, chatting$lastHeadOwner);
-        chatting$lastHeadOwner = chatting$pendingHead;
+            && ChatHeads.INSTANCE.sameOwner(chatting$pendingHead, ChatHover.entryOwner((ChatComponent) (Object) this, 0));
         if (!chatting$refreshing) SmoothChat.INSTANCE.start();
         chatting$addingMessage = true;
         chatting$scrollPosBefore = chatScrollbarPos;
@@ -295,8 +291,7 @@ public class ChatComponentMixin implements ChatComponentHook {
             ? ChatHeads.INSTANCE.detect(component)
             : null;
         chatting$pendingHideHead = ChattingConfig.INSTANCE.getHideChatHeadOnConsecutiveMessages()
-            && ChatHeads.INSTANCE.sameOwner(chatting$pendingHead, chatting$lastHeadOwner);
-        chatting$lastHeadOwner = chatting$pendingHead;
+            && ChatHeads.INSTANCE.sameOwner(chatting$pendingHead, ChatHover.entryOwner((ChatComponent) (Object) this, 0));
         if (!chatting$refreshing) SmoothChat.INSTANCE.start();
         chatting$addingMessage = true;
         chatting$scrollPosBefore = chatScrollbarPos;
@@ -411,7 +406,6 @@ public class ChatComponentMixin implements ChatComponentHook {
     @Inject(method = "refreshTrimmedMessages", at = @At("HEAD"))
     private void chatting$beginRefresh(CallbackInfo ci) {
         chatting$refreshing = true;
-        chatting$lastHeadOwner = null;
     }
 
     //~ if =1.8.9 'refreshTrimmedMessages' -> 'rescaleChat'

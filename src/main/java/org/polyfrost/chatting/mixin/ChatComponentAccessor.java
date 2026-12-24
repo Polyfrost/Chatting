@@ -38,10 +38,6 @@ public interface ChatComponentAccessor {
 
     @Invoker("getWidth")
     int chatting$getWidth();
-
-    //~ if =1.8.9 'refreshTrimmedMessages' -> 'rescaleChat'
-    @Invoker("refreshTrimmedMessages")
-    void chatting$refreshTrimmedMessages();
     //? if = 1.8.9 {
 
     /*@Accessor("hasNewMessagesSinceScroll")
