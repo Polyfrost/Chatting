@@ -1,6 +1,13 @@
-## Unreleased changes
-- Fixed the PARTY and PM chat tabs missing messages that other mods recolor or shorten
+## 3.2.10
+- Added an own message highlight, with options for the background color, text color and bold text
+- Added input box settings for the background color, opacity and rounded corners
+- Added a Hover Highlight option to turn off the hover background and the copy and delete buttons on messages
 - Added officer chat and guild events to the GUILD chat tab
+- Made setting names and descriptions easier to understand
+- Fixed the PARTY and PM chat tabs missing messages that other mods recolor or shorten
+- Fixed chat still showing when the Chat Window HUD is hidden with its keybind
+- Fixed the Chat Window HUD not being listed under Chatting's settings
+- Fixed chat hover being misaligned with chat heads on 1.8.9
 
 ## 3.2.9
 - Added support for Minecraft 26.4
