@@ -6,6 +6,7 @@ plugins {
 
 polyfrost {
     oneconfig()
+    api()
     fabricApi = false
     mixinConstraints()
 }

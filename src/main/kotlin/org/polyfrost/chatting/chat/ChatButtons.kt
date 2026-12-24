@@ -24,7 +24,7 @@ object ChatButtons {
         return count
     }
 
-    // PolyPlus calls this by reflection to place its emoji button
+    // Poly+ versions from before ChattingApi call this and the config's button background getters by reflection
     @JvmStatic
     fun globalButtonCount(): Int {
         var count = 0
