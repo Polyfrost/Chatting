@@ -33,8 +33,11 @@ internal object ChatScreenshotModern {
         val guiRenderer = mc.gameRenderer.guiRenderer
         val saved = guiRenderer.`chatting$getRenderState`()
         guiRenderer.`chatting$setRenderState`(renderState)
-        guiRenderer.`chatting$render`(mc.gameRenderer.fogRenderer.getBuffer(FogRenderer.FogMode.NONE), rt)
-        guiRenderer.`chatting$setRenderState`(saved)
+        try {
+            guiRenderer.`chatting$render`(mc.gameRenderer.fogRenderer.getBuffer(FogRenderer.FogMode.NONE), rt)
+        } finally {
+            guiRenderer.`chatting$setRenderState`(saved)
+        }
     }
 
     private fun render(mc: Minecraft, lines: List<GuiMessage.Line>, width: Int, height: Int, scale: Int, style: ChatScreenshot.ScreenshotStyle): RenderTarget? {
@@ -72,7 +75,12 @@ internal object ChatScreenshotModern {
             context.text(mc.font, line.content(), hx, y, 0xFFFFFFFF.toInt(), style.shadow)
             y += 9
         }
-        flush(mc, renderState, rt)
+        try {
+            flush(mc, renderState, rt)
+        } catch (e: Exception) {
+            rt.destroyBuffers()
+            throw e
+        }
         return rt
     }
 
