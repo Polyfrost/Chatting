@@ -19,19 +19,24 @@ internal object BrokenFiles {
         val backup = generateSequence(1) { it + 1 }
             .map { file.resolveSibling("${file.nameWithoutExtension}.broken-$it.json") }
             .first { !it.exists() }
-        try {
+        val moved = try {
             file.moveTo(backup)
+            true
         } catch (e: IOException) {
             LOGGER.error("Failed to back up {}, leaving it alone", file.name, e)
-            return false
+            false
         }
         Notifications.send(
             "Chatting",
-            "Your $content could not be read, so a new file was created. The old one was saved as ${backup.name}.",
+            if (moved) {
+                "Your $content could not be read, so a new file was created. The old one was saved as ${backup.name}."
+            } else {
+                "Your $content could not be read or backed up. Any changes you make now are lost when the game closes."
+            },
             NotificationType.ERROR,
             // the loading screen would use up the normal duration
             persistent = true
         )
-        return true
+        return moved
     }
 }
