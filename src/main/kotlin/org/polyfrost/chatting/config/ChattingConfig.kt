@@ -529,6 +529,7 @@ object ChattingConfig : Config(
             ChatDimensions.refresh()
         }
         addCallback("peekMode") { Chatting.peeking = false }
+        addCallback("chatPeek") { Chatting.peeking = false }
         addCallback("highlightOwnMessages") { ChatDimensions.refresh() }
         addCallback("colorOwnMessageText") { ChatDimensions.refresh() }
         addCallback("ownMessageTextColor") { ChatDimensions.refresh() }

@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Updated to OneConfig 1.13.0
+
+### Fixed
+
+- Fixed HUDs with Show in Chat off still showing while peeking chat
+- Fixed chat disappearing while typing or peeking when Show in F3 or Show in Tab is off
+
 ## [3.2.11] - 2026-12-25
 
 ### Changed
