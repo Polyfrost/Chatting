@@ -1,7 +1,7 @@
 package org.polyfrost.chatting.chat
 
+import com.google.gson.Gson
 import com.google.gson.JsonObject
-import com.google.gson.JsonParser
 import net.fabricmc.loader.api.FabricLoader
 import org.polyfrost.chatting.config.ChattingConfig
 import kotlin.io.path.createDirectories
@@ -10,6 +10,8 @@ import kotlin.io.path.readText
 import kotlin.io.path.writeText
 
 object ChatShortcuts {
+
+    private val gson = Gson()
 
     private val shortcutsFile = FabricLoader.getInstance().configDir.resolve("chatting").resolve("chatshortcuts.json")
 
@@ -32,8 +34,7 @@ object ChatShortcuts {
         shortcutsFile.parent.createDirectories()
         if (shortcutsFile.exists()) {
             try {
-                //~ if =1.8.9 'JsonParser.parseString(' -> 'JsonParser().parse('
-                val obj = JsonParser.parseString(shortcutsFile.readText()).asJsonObject
+                val obj = gson.fromJson(shortcutsFile.readText(), JsonObject::class.java)
                 shortcuts.clear()
                 for (entry in obj.entrySet()) shortcuts.add(entry.key to entry.value.asString)
                 return
@@ -47,8 +48,7 @@ object ChatShortcuts {
     fun writeShortcut(key: String, value: String) {
         shortcuts.removeIf { it.first.equals(key, ignoreCase = true) }
         shortcuts.add(key to value)
-        //~ if =1.8.9 'JsonParser.parseString(' -> 'JsonParser().parse('
-        val obj = runCatching { JsonParser.parseString(shortcutsFile.readText()).asJsonObject }.getOrElse { JsonObject() }
+        val obj = runCatching { gson.fromJson(shortcutsFile.readText(), JsonObject::class.java) }.getOrNull() ?: JsonObject()
         obj.entrySet().map { it.key }.filter { it.equals(key, ignoreCase = true) }.forEach { obj.remove(it) }
         obj.addProperty(key, value)
         shortcutsFile.writeText(obj.toString())
@@ -56,8 +56,7 @@ object ChatShortcuts {
 
     fun removeShortcut(key: String) {
         shortcuts.removeIf { it.first == key }
-        //~ if =1.8.9 'JsonParser.parseString(' -> 'JsonParser().parse('
-        val obj = runCatching { JsonParser.parseString(shortcutsFile.readText()).asJsonObject }.getOrElse { JsonObject() }
+        val obj = runCatching { gson.fromJson(shortcutsFile.readText(), JsonObject::class.java) }.getOrNull() ?: JsonObject()
         obj.remove(key)
         shortcutsFile.writeText(obj.toString())
     }

@@ -1,5 +1,6 @@
 package org.polyfrost.chatting.chat
 
+import com.google.common.collect.MapMaker
 import com.google.gson.annotations.SerializedName
 import net.minecraft.ChatFormatting
 import net.minecraft.network.chat.Component
@@ -26,10 +27,13 @@ data class ChatTab(
     val prefix: String?
 ) {
     @Transient
-    lateinit var compiledRegex: ChatRegexes
+    var compiledRegex: ChatRegexes? = null
 
     @Transient
-    lateinit var compiledIgnoreRegex: ChatRegexes
+    var compiledIgnoreRegex: ChatRegexes? = null
+
+    @Transient
+    private var results: MutableMap<Component, Boolean>? = null
 
     @Transient
     var messages: List<String>? = ArrayList()
@@ -38,9 +42,13 @@ data class ChatTab(
     fun initialize() {
         compiledRegex = ChatRegexes(uncompiledRegex)
         compiledIgnoreRegex = ChatRegexes(uncompiledIgnoreRegex)
+        results = MapMaker().weakKeys().makeMap()
     }
 
-    fun shouldRender(chatComponent: Component): Boolean {
+    fun shouldRender(chatComponent: Component): Boolean =
+        results?.getOrPut(chatComponent) { matches(chatComponent) } ?: matches(chatComponent)
+
+    private fun matches(chatComponent: Component): Boolean {
         val message =
             (if (unformatted) ChatFormatting.stripFormatting(chatComponent.string) ?: chatComponent.string
             else LegacyText.toFormatted(chatComponent)).let {
@@ -50,7 +58,7 @@ data class ChatTab(
         ignoreEquals?.forEach { if (message == it) return false }
         ignoreEndsWith?.forEach { if (message.endsWith(it)) return false }
         ignoreContains?.forEach { if (message.contains(it)) return false }
-        compiledIgnoreRegex.compiledRegexList.forEach { if (it.matches(message)) return false }
+        compiledIgnoreRegex?.compiledRegexList?.forEach { if (it.matches(message)) return false }
         if (startsWith.isNullOrEmpty() && equals.isNullOrEmpty() && endsWith.isNullOrEmpty() && contains.isNullOrEmpty() && uncompiledRegex.isNullOrEmpty()) {
             return true
         }
@@ -58,7 +66,7 @@ data class ChatTab(
         startsWith?.forEach { if (message.startsWith(it)) return true }
         endsWith?.forEach { if (message.endsWith(it)) return true }
         contains?.forEach { if (message.contains(it)) return true }
-        compiledRegex.compiledRegexList.forEach { if (it.matches(message)) return true }
+        compiledRegex?.compiledRegexList?.forEach { if (it.matches(message)) return true }
         return false
     }
 

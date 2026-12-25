@@ -27,10 +27,13 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 @Mixin(targets = "net.minecraft.client.gui.components.ChatComponent$DrawingFocusedGraphicsAccess")
 public class FocusedAccessMixin {
 
-    @Unique private int chatting$mouseX;
-    @Unique private int chatting$mouseY;
+    @Unique
+    private int chatting$mouseX;
+    @Unique
+    private int chatting$mouseY;
     // a fresh DrawingFocusedGraphicsAccess is constructed per render pass so no reset is needed
-    @Unique private boolean chatting$sawLineFill;
+    @Unique
+    private boolean chatting$sawLineFill;
 
     @Inject(method = "<init>", at = @At("TAIL"))
     //~ if <26 'GuiGraphicsExtractor' -> 'GuiGraphics'
@@ -52,23 +55,20 @@ public class FocusedAccessMixin {
         boolean chatting$bottom = chatting$lineFill && y2 == chatting$chatBottom;
         if (chatting$lineFill) chatting$sawLineFill = true;
         RoundedChat.fill((a, b, c, d, e) -> original.call(graphics, a, b, c, d, e), RoundedChat.scaler(graphics.pose()),
-            x1, y1, chatting$ex2, y2, chatting$c, chatting$top, chatting$bottom);
+                x1, y1, chatting$ex2, y2, chatting$c, chatting$top, chatting$bottom);
     }
 
     @Unique
     private int chatting$lineColor(int y2, int color, int chatBottom) {
-        //? if >=26.2 {
-        ChatComponent chat = Minecraft.getInstance().gui.hud.getChat();
-        //?} else
-        //ChatComponent chat = Minecraft.getInstance().gui.getChat();
-        int line = (chatBottom - y2) / ((ChatComponentAccessor) chat).chatting$getLineHeight() + ChatHover.scrollPos();
+        ChatComponent chat = ChatBackground.chat();
+        int line = (chatBottom - y2) / chat.getLineHeight() + ChatHover.scrollPos();
         // truncated to match the buttons
         int mouseX = (int) ChatWindowHud.mapMouseX(chatting$mouseX);
         int mouseY = (int) ChatWindowHud.mapMouseY(chatting$mouseY);
         if (ChatHover.highlighted(chat, mouseX, mouseY, line)) {
             return ChattingConfig.INSTANCE.getHoveredChatBackgroundColor().getArgb();
         }
-        return ChatBackground.tint(color);
+        return ChatBackground.tintLine(color, line);
     }
 
     @Unique
@@ -81,7 +81,3 @@ public class FocusedAccessMixin {
     }
 }
 //?}
-//? if <1.21.11 {
-/*public class FocusedAccessMixin {
-}
-*///?}

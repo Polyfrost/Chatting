@@ -32,7 +32,4 @@ public class TextShadowMixin {
         return shadow && !Chatting.noShadowPass;
     }
 }
-*///?} else {
-public class TextShadowMixin {
-}
-//?}
+*///?}

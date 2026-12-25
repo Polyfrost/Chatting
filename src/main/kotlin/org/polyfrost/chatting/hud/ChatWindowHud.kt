@@ -10,6 +10,7 @@ import org.polyfrost.oneconfig.api.hud.v1.HudAnchor
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.hud.v1.LegacyHud
 import org.polyfrost.oneconfig.api.hud.v1.Section
+import org.polyfrost.chatting.Chatting
 import org.polyfrost.chatting.chat.ChatDimensions
 import org.polyfrost.chatting.config.ChattingConfig
 import kotlin.math.ceil
@@ -144,10 +145,10 @@ class ChatWindowHud : LegacyHud(
             val sh = HudManager.guiScreenHeight
             val rev = HudManager.revision
             val huds = HudManager.activeInstances.size
-            if (!HudManager.isGuiScreenOpen && hasBaseline && hud === lastHud && !hud.isAnchored && rev == lastRevision && huds == lastHuds &&
+            val layoutUnchanged = hasBaseline && hud === lastHud && !hud.isAnchored &&
                 top == lastTop && sw == lastScreenW && sh == lastScreenH &&
                 HudManager.layoutRefWidth == sw && HudManager.layoutRefHeight == sh
-            ) return
+            if (layoutUnchanged && !HudManager.isGuiScreenOpen && rev == lastRevision && huds == lastHuds) return
             if (hasBaseline &&
                 (hud.section != baseSection ||
                     hud.relativeX != baseRelX ||
@@ -160,10 +161,7 @@ class ChatWindowHud : LegacyHud(
             }
             val w = hud.scaledWidth
             val h = hud.scaledHeight
-            if (hasBaseline && hud === lastHud && !hud.isAnchored && !hud.bgMerged &&
-                top == lastTop && sw == lastScreenW && sh == lastScreenH && w == lastScaledW && h == lastScaledH &&
-                hud.growthAnchor == lastGrowth && HudManager.layoutRefWidth == sw && HudManager.layoutRefHeight == sh
-            ) {
+            if (layoutUnchanged && !hud.bgMerged && w == lastScaledW && h == lastScaledH && hud.growthAnchor == lastGrowth) {
                 lastRevision = rev
                 lastHuds = huds
                 return
@@ -203,7 +201,6 @@ class ChatWindowHud : LegacyHud(
         fun isActive(): Boolean {
             if (!ChattingConfig.modEnabled) return false
             val hud = placed() ?: return false
-            if (hud.hidden) return false
             return HudManager.isPreviewing(hud) || ChattingConfig.chatWindowMoved || hud.effectiveScale != 1f
         }
 
@@ -212,6 +209,7 @@ class ChatWindowHud : LegacyHud(
             if (!ChattingConfig.modEnabled) return false
             val hud = placed() ?: return false
             if (HudManager.isPreviewing(hud)) return false
+            if ((HudManager.allHudsHiddenByKey || hud.effectivelyHidden) && !chatFocused && !Chatting.peeking) return true
             if (HudManager.isDebugScreenVisible && !hud.showInF3) return true
             if (HudManager.isTabListVisible && !hud.showInTab) return true
             if (HudManager.isGuiScreenOpen && !chatFocused && !hud.showInScreens) return true

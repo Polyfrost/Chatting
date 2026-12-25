@@ -1,18 +1,20 @@
 package org.polyfrost.chatting.chat
 
+import com.google.common.collect.MapMaker
+import net.minecraft.client.gui.components.ChatComponent
+import net.minecraft.client.multiplayer.ClientPacketListener
 import net.minecraft.client.multiplayer.PlayerInfo
 import net.minecraft.network.chat.Component
 //? if > 1.8.9 {
 import net.minecraft.util.FormattedCharSequence
 //?} else {
-/*import net.minecraft.client.gui.ChatMessage as FormattedCharSequence
+/*import net.minecraft.client.GuiMessage as FormattedCharSequence
 *///?}
 import org.polyfrost.chatting.config.ChattingConfig
 import org.polyfrost.oneconfig.utils.v1.dsl.mc
-import java.lang.ref.WeakReference
 import java.util.Collections
-import java.util.IdentityHashMap
 import java.util.WeakHashMap
+import kotlin.math.min
 //? if >=26.1 {
 import net.minecraft.client.gui.GuiGraphicsExtractor as GuiGraphics
 import net.minecraft.client.gui.components.PlayerFaceExtractor
@@ -40,19 +42,30 @@ object ChatHeads {
     private val hiddenHeads: MutableSet<FormattedCharSequence> =
         Collections.synchronizedSet(Collections.newSetFromMap(WeakHashMap()))
 
-    fun tag(content: FormattedCharSequence, info: PlayerInfo?, hidden: Boolean) {
-        if (info == null) {
-            headLines.remove(content)
-            hiddenHeads.remove(content)
-        } else {
-            headLines[content] = info
-            if (hidden) hiddenHeads.add(content) else hiddenHeads.remove(content)
+    fun tag(content: FormattedCharSequence, info: PlayerInfo?) {
+        if (info == null) headLines.remove(content) else headLines[content] = info
+    }
+
+    fun hideRepeated(chat: ChatComponent) {
+        val lines = chat.trimmedMessages
+        var index = ChatHover.scrollPos()
+        val end = min(index + chat.linesPerPage, lines.size)
+        while (index < end) {
+            val top = ChatHover.entryTop(chat, index)
+            val line = lines[top]
+            val hidden = ChattingConfig.hideChatHeadOnConsecutiveMessages &&
+                sameOwner(line.`chatting$getPlayerInfo`(), ChatHover.entryOwner(chat, top + 1))
+            if (hidden != line.`chatting$isHeadHidden`()) {
+                line.`chatting$setHeadHidden`(hidden)
+                //~ if =1.8.9 'line.content()' -> 'line'
+                val content = line.content()
+                if (hidden) hiddenHeads.add(content) else hiddenHeads.remove(content)
+            }
+            index = top + 1
         }
     }
 
     fun lookup(content: FormattedCharSequence): PlayerInfo? = headLines[content]
-
-    fun shouldDrawHead(info: PlayerInfo?, hidden: Boolean): Boolean = info != null && !hidden
 
     private const val SHADOW_OFFSET = 1
 
@@ -157,35 +170,26 @@ object ChatHeads {
         profile.id == info.profile.id ||
             (profile.name.isNotEmpty() && profile.name.equals(info.profile.name, ignoreCase = true))
     //?} else {
-    /*@Suppress("UNUSED_PARAMETER")
+    /*@Suppress("UNUSED_PARAMETER") // keeps the shared signature; without object components there is no server head
     fun hasServerHeadFor(component: Component, info: PlayerInfo): Boolean = false
     *///?}
 
-    private const val DETECTED_LIMIT = 256
-    private val NO_HEAD = Any()
-
-    private val detected = IdentityHashMap<Component, Any>()
-    private var detectedConnection = WeakReference<Any>(null)
-    private var detectedPlayerCount = -1
+    // holds the player, or the player count when nobody matched; weakKeys also compares keys by identity
+    private val detected: MutableMap<Component, Any> = MapMaker().weakKeys().makeMap()
 
     fun detect(message: Component): PlayerInfo? {
-        val connection = mc.connection
-        val playerCount = connection?.onlinePlayers?.size ?: 0
-        if (connection !== detectedConnection.get() || playerCount != detectedPlayerCount) {
-            detected.clear()
-            detectedConnection = WeakReference(connection)
-            detectedPlayerCount = playerCount
-        }
+        if (!ChattingConfig.showChatHeads) return null
         val cached = detected[message]
-        if (cached != null) return cached as? PlayerInfo
-        val info = detect(message.string)?.takeUnless { hasServerHeadFor(message, it) }
-        if (detected.size >= DETECTED_LIMIT) detected.clear()
-        detected[message] = info ?: NO_HEAD
+        if (cached is PlayerInfo) return cached
+        val connection = mc.connection ?: return null
+        val playerCount = connection.onlinePlayers.size
+        if (cached == playerCount) return null
+        val info = detect(connection, message.string)?.takeUnless { hasServerHeadFor(message, it) }
+        detected[message] = info ?: playerCount
         return info
     }
 
-    private fun detect(message: String): PlayerInfo? {
-        val connection = mc.connection ?: return null
+    private fun detect(connection: ClientPacketListener, message: String): PlayerInfo? {
         val before = message.substringBefore(":")
         val words = SPLIT.split(before).filter { it.isNotEmpty() }
         if (words.isEmpty()) return null

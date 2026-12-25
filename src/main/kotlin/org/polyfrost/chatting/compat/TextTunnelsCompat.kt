@@ -48,7 +48,7 @@ object TextTunnelsCompat {
                 enabledField = enabled
             }
             enabled.getBoolean(mainConfig)
-        } catch (e: Throwable) {
+        } catch (_: Throwable) {
             false
         }
     }

@@ -65,7 +65,7 @@ public class MouseHandlerMixin {
         if (wheel == 0) return wheel;
 
         int amount = wheel > 0 ? 1 : -1;
-        if (!Screen.isShiftDown()) amount *= 7;
+        if (!Screen.hasShiftDown()) amount *= 7;
 
         mc.gui.getChat().scrollChat(amount);
         return 0;
