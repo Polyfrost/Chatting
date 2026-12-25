@@ -54,28 +54,28 @@ internal object ChatScreenshotModern {
             return null
         }
         val colorTexture = rt.colorTexture ?: return null
-        val renderState = GuiRenderState()
-        val context = GuiGraphics(mc, renderState, 0, 0)
-        //~ if <26.2 'Vector4f(0f, 0f, 0f, 0f)' -> '0x00000000'
-        RenderSystem.getDevice().createCommandEncoder().clearColorTexture(colorTexture, Vector4f(0f, 0f, 0f, 0f))
-        context.pose().scale(mc.window.guiScaledWidth.toFloat() / width, mc.window.guiScaledHeight.toFloat() / height)
-        if (style.background) context.fill(0, 0, width, height, ChatScreenshot.backgroundColor(mc))
-        val m = if (style.border) 1 else 0
-        var y = m
-        for (line in lines) {
-            val info = ChatScreenshot.headToDraw(line.content())
-            if (info != null) ChatHeads.draw(context, info, m, y, 255)
-            val hx = ChatScreenshot.headOffset(line.content()) + m
-            if (style.border) {
-                val bl = ChatScreenshot.blackOut(line.content())
-                //~ if <26 'context.text(' -> 'context.drawString('
-                for (o in ChatScreenshot.OUTLINE) context.text(mc.font, bl, hx + o[0], y + o[1], 0xFF000000.toInt(), false)
-            }
-            //~ if <26 'context.text(' -> 'context.drawString('
-            context.text(mc.font, line.content(), hx, y, 0xFFFFFFFF.toInt(), style.shadow)
-            y += 9
-        }
         try {
+            val renderState = GuiRenderState()
+            val context = GuiGraphics(mc, renderState, 0, 0)
+            //~ if <26.2 'Vector4f(0f, 0f, 0f, 0f)' -> '0x00000000'
+            RenderSystem.getDevice().createCommandEncoder().clearColorTexture(colorTexture, Vector4f(0f, 0f, 0f, 0f))
+            context.pose().scale(mc.window.guiScaledWidth.toFloat() / width, mc.window.guiScaledHeight.toFloat() / height)
+            if (style.background) context.fill(0, 0, width, height, ChatScreenshot.backgroundColor(mc))
+            val m = if (style.border) 1 else 0
+            var y = m
+            for (line in lines) {
+                val info = ChatScreenshot.headToDraw(line.content())
+                if (info != null) ChatHeads.draw(context, info, m, y, 255)
+                val hx = ChatScreenshot.headOffset(line.content()) + m
+                if (style.border) {
+                    val bl = ChatScreenshot.blackOut(line.content())
+                    //~ if <26 'context.text(' -> 'context.drawString('
+                    for (o in ChatScreenshot.OUTLINE) context.text(mc.font, bl, hx + o[0], y + o[1], 0xFF000000.toInt(), false)
+                }
+                //~ if <26 'context.text(' -> 'context.drawString('
+                context.text(mc.font, line.content(), hx, y, 0xFFFFFFFF.toInt(), style.shadow)
+                y += 9
+            }
             flush(mc, renderState, rt)
         } catch (e: Exception) {
             rt.destroyBuffers()
