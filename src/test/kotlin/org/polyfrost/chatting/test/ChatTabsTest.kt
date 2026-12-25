@@ -206,4 +206,13 @@ class ChatTabsTest {
         }
         Assertions.assertEquals(3, dir.listDirectoryEntries().size)
     }
+
+    @Test
+    fun `old tabs that can't be read are backed up unchanged`(@TempDir dir: Path) {
+        val file = dir.resolve("chattabs.json")
+        val old = """{"version": 5, "tabs": [{"name": "MINE", "starts": ["From "], "regex": ["mine"], "color": "red"}]}"""
+        file.writeText(old)
+        ChatTabs.handleFile(file)
+        Assertions.assertEquals(old, dir.resolve("chattabs.broken-1.json").readText())
+    }
 }

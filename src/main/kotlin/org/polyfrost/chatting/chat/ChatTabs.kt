@@ -77,7 +77,8 @@ object ChatTabs {
     internal fun handleFile(file: Path) {
         try {
             val chatTabJson = GSON.fromJson(file.readText(), ChatTabsJson::class.java)
-            if (chatTabJson.version < ChatTabsJson.VERSION) {
+            val outdated = chatTabJson.version < ChatTabsJson.VERSION
+            if (outdated) {
                 chatTabJson.tabs.forEach {
                     val obj = it.asJsonObject
                     if (chatTabJson.version < 2) applyVersion2Changes(obj)
@@ -88,12 +89,13 @@ object ChatTabs {
                     if (chatTabJson.version < 7) applyVersion7Changes(obj)
                 }
                 chatTabJson.version = ChatTabsJson.VERSION
-                file.writeText(GSON.toJson(chatTabJson))
             }
             chatTabJson.tabs.forEach {
                 val chatTab = GSON.fromJson(it.toString(), ChatTab::class.java)
                 if (chatTab.enabled) tabs.add(chatTab)
             }
+            // written last so a tab that can't be read leaves the player's file as it was
+            if (outdated) file.writeText(GSON.toJson(chatTabJson))
         } catch (e: Throwable) {
             if (BrokenFiles.moveAside(file, "chat tabs", e)) {
                 generateNewFile(file)
