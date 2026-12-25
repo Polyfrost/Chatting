@@ -33,8 +33,11 @@ internal object ChatScreenshotModern {
         val guiRenderer = mc.gameRenderer.guiRenderer
         val saved = guiRenderer.`chatting$getRenderState`()
         guiRenderer.`chatting$setRenderState`(renderState)
-        guiRenderer.`chatting$render`(mc.gameRenderer.fogRenderer.getBuffer(FogRenderer.FogMode.NONE), rt)
-        guiRenderer.`chatting$setRenderState`(saved)
+        try {
+            guiRenderer.`chatting$render`(mc.gameRenderer.fogRenderer.getBuffer(FogRenderer.FogMode.NONE), rt)
+        } finally {
+            guiRenderer.`chatting$setRenderState`(saved)
+        }
     }
 
     private fun render(mc: Minecraft, lines: List<GuiMessage.Line>, width: Int, height: Int, scale: Int, style: ChatScreenshot.ScreenshotStyle): RenderTarget? {
@@ -51,28 +54,33 @@ internal object ChatScreenshotModern {
             return null
         }
         val colorTexture = rt.colorTexture ?: return null
-        val renderState = GuiRenderState()
-        val context = GuiGraphics(mc, renderState, 0, 0)
-        //~ if <26.2 'Vector4f(0f, 0f, 0f, 0f)' -> '0x00000000'
-        RenderSystem.getDevice().createCommandEncoder().clearColorTexture(colorTexture, Vector4f(0f, 0f, 0f, 0f))
-        context.pose().scale(mc.window.guiScaledWidth.toFloat() / width, mc.window.guiScaledHeight.toFloat() / height)
-        if (style.background) context.fill(0, 0, width, height, ChatScreenshot.backgroundColor(mc))
-        val m = if (style.border) 1 else 0
-        var y = m
-        for (line in lines) {
-            val info = ChatScreenshot.headToDraw(line.content())
-            if (info != null) ChatHeads.draw(context, info, m, y, 255)
-            val hx = ChatScreenshot.headOffset(line.content()) + m
-            if (style.border) {
-                val bl = ChatScreenshot.blackOut(line.content())
+        try {
+            val renderState = GuiRenderState()
+            val context = GuiGraphics(mc, renderState, 0, 0)
+            //~ if <26.2 'Vector4f(0f, 0f, 0f, 0f)' -> '0x00000000'
+            RenderSystem.getDevice().createCommandEncoder().clearColorTexture(colorTexture, Vector4f(0f, 0f, 0f, 0f))
+            context.pose().scale(mc.window.guiScaledWidth.toFloat() / width, mc.window.guiScaledHeight.toFloat() / height)
+            if (style.background) context.fill(0, 0, width, height, ChatScreenshot.backgroundColor(mc))
+            val m = if (style.border) 1 else 0
+            var y = m
+            for (line in lines) {
+                val info = ChatScreenshot.headToDraw(line.content())
+                if (info != null) ChatHeads.draw(context, info, m, y, 255)
+                val hx = ChatScreenshot.headOffset(line.content()) + m
+                if (style.border) {
+                    val bl = ChatScreenshot.blackOut(line.content())
+                    //~ if <26 'context.text(' -> 'context.drawString('
+                    for (o in ChatScreenshot.OUTLINE) context.text(mc.font, bl, hx + o[0], y + o[1], 0xFF000000.toInt(), false)
+                }
                 //~ if <26 'context.text(' -> 'context.drawString('
-                for (o in ChatScreenshot.OUTLINE) context.text(mc.font, bl, hx + o[0], y + o[1], 0xFF000000.toInt(), false)
+                context.text(mc.font, line.content(), hx, y, 0xFFFFFFFF.toInt(), style.shadow)
+                y += 9
             }
-            //~ if <26 'context.text(' -> 'context.drawString('
-            context.text(mc.font, line.content(), hx, y, 0xFFFFFFFF.toInt(), style.shadow)
-            y += 9
+            flush(mc, renderState, rt)
+        } catch (e: Exception) {
+            rt.destroyBuffers()
+            throw e
         }
-        flush(mc, renderState, rt)
         return rt
     }
 

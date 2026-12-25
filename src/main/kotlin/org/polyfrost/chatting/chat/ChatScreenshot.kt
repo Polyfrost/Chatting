@@ -163,8 +163,13 @@ object ChatScreenshot {
             return
         }
         *///?}
-        //~ if <1.21.6 'ChatScreenshotModern.capture(' -> 'captureLegacy('
-        ChatScreenshotModern.capture(mc, lines, width, height, scale, style)
+        try {
+            //~ if <1.21.6 'ChatScreenshotModern.capture(' -> 'captureLegacy('
+            ChatScreenshotModern.capture(mc, lines, width, height, scale, style)
+        } catch (e: Exception) {
+            LOGGER.error("Failed to take a chat screenshot", e)
+            notifyError("Screenshot failed.")
+        }
     }
 
     //? if = 1.8.9 {
@@ -200,9 +205,6 @@ object ChatScreenshot {
                 y += 9
             }
             persist(read(rt))
-        } catch (e: Exception) {
-            LOGGER.error("Failed to take a chat screenshot", e)
-            notifyError("Screenshot failed.")
         } finally {
             rt.destroyBuffers()
             mc.gameRenderer.setupGuiState()
@@ -227,13 +229,7 @@ object ChatScreenshot {
     }
     *///?} elif <1.21.4 {
     /*private fun captureLegacy(mc: Minecraft, lines: List<GuiMessage.Line>, width: Int, height: Int, scale: Int, style: ScreenshotStyle) {
-        val rt: RenderTarget = try {
-            TextureTarget(width * scale, height * scale, false, false)
-        } catch (e: Exception) {
-            LOGGER.error("Failed to create the chat screenshot target", e)
-            notifyError("Screenshot failed.")
-            return
-        }
+        val rt = TextureTarget(width * scale, height * scale, false, false)
         rt.setClearColor(0f, 0f, 0f, 0f)
         rt.clear(false)
         rt.bindWrite(true)
@@ -245,27 +241,32 @@ object ChatScreenshot {
         modelView.translation(0f, 0f, -11000f)
         RenderSystem.applyModelViewMatrix()
 
-        val graphics = GuiGraphics(mc, mc.renderBuffers().bufferSource())
-        if (style.background) graphics.fill(0, 0, width, height, backgroundColor(mc))
-        val m = if (style.border) 1 else 0
-        var y = m
-        for (line in lines) {
-            val info = headToDraw(line.content())
-            if (info != null) ChatHeads.draw(graphics, info, m, y, 255)
-            val hx = headOffset(line.content()) + m
-            if (style.border) {
-                val bl = blackOut(line.content())
-                for (o in OUTLINE) graphics.drawString(mc.font, bl, hx + o[0], y + o[1], 0xFF000000.toInt(), false)
+        try {
+            val graphics = GuiGraphics(mc, mc.renderBuffers().bufferSource())
+            if (style.background) graphics.fill(0, 0, width, height, backgroundColor(mc))
+            val m = if (style.border) 1 else 0
+            var y = m
+            for (line in lines) {
+                val info = headToDraw(line.content())
+                if (info != null) ChatHeads.draw(graphics, info, m, y, 255)
+                val hx = headOffset(line.content()) + m
+                if (style.border) {
+                    val bl = blackOut(line.content())
+                    for (o in OUTLINE) graphics.drawString(mc.font, bl, hx + o[0], y + o[1], 0xFF000000.toInt(), false)
+                }
+                graphics.drawString(mc.font, line.content(), hx, y, 0xFFFFFFFF.toInt(), style.shadow)
+                y += 9
             }
-            graphics.drawString(mc.font, line.content(), hx, y, 0xFFFFFFFF.toInt(), style.shadow)
-            y += 9
+            graphics.flush()
+        } catch (e: Exception) {
+            rt.destroyBuffers()
+            throw e
+        } finally {
+            modelView.popMatrix()
+            RenderSystem.applyModelViewMatrix()
+            rt.unbindWrite()
+            mc.mainRenderTarget.bindWrite(true)
         }
-        graphics.flush()
-
-        modelView.popMatrix()
-        RenderSystem.applyModelViewMatrix()
-        rt.unbindWrite()
-        mc.mainRenderTarget.bindWrite(true)
 
         val image = NativeImage(rt.width, rt.height, false)
         RenderSystem.bindTexture(rt.colorTextureId)

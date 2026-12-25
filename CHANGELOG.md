@@ -15,6 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Fixed HUDs with Show in Chat off still showing while peeking chat
 - Fixed chat disappearing while typing or peeking when Show in F3 or Show in Tab is off
+- Fixed chat tabs being lost when their file can't be read, the old file is now kept as a backup
+- Fixed a failed chat screenshot crashing the game on 1.21.1 and newer
+- Fixed chat shortcuts being lost when their file can't be read, the old file is now kept as a backup
 
 ## [3.2.11] - 2026-12-25
 
