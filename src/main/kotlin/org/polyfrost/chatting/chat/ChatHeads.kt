@@ -1,6 +1,7 @@
 package org.polyfrost.chatting.chat
 
 import com.google.common.collect.MapMaker
+import net.minecraft.client.gui.components.ChatComponent
 import net.minecraft.client.multiplayer.ClientPacketListener
 import net.minecraft.client.multiplayer.PlayerInfo
 import net.minecraft.network.chat.Component
@@ -13,6 +14,7 @@ import org.polyfrost.chatting.config.ChattingConfig
 import org.polyfrost.oneconfig.utils.v1.dsl.mc
 import java.util.Collections
 import java.util.WeakHashMap
+import kotlin.math.min
 //? if >=26.1 {
 import net.minecraft.client.gui.GuiGraphicsExtractor as GuiGraphics
 import net.minecraft.client.gui.components.PlayerFaceExtractor
@@ -40,13 +42,26 @@ object ChatHeads {
     private val hiddenHeads: MutableSet<FormattedCharSequence> =
         Collections.synchronizedSet(Collections.newSetFromMap(WeakHashMap()))
 
-    fun tag(content: FormattedCharSequence, info: PlayerInfo?, hidden: Boolean) {
-        if (info == null) {
-            headLines.remove(content)
-            hiddenHeads.remove(content)
-        } else {
-            headLines[content] = info
-            if (hidden) hiddenHeads.add(content) else hiddenHeads.remove(content)
+    fun tag(content: FormattedCharSequence, info: PlayerInfo?) {
+        if (info == null) headLines.remove(content) else headLines[content] = info
+    }
+
+    fun hideRepeated(chat: ChatComponent) {
+        val lines = chat.trimmedMessages
+        var index = ChatHover.scrollPos()
+        val end = min(index + chat.linesPerPage, lines.size)
+        while (index < end) {
+            val top = ChatHover.entryTop(chat, index)
+            val line = lines[top]
+            val hidden = ChattingConfig.hideChatHeadOnConsecutiveMessages &&
+                sameOwner(line.`chatting$getPlayerInfo`(), ChatHover.entryOwner(chat, top + 1))
+            if (hidden != line.`chatting$isHeadHidden`()) {
+                line.`chatting$setHeadHidden`(hidden)
+                //~ if =1.8.9 'line.content()' -> 'line'
+                val content = line.content()
+                if (hidden) hiddenHeads.add(content) else hiddenHeads.remove(content)
+            }
+            index = top + 1
         }
     }
 

@@ -156,6 +156,7 @@ public class ChatComponentMixin implements ChatComponentHook {
             ci.cancel();
             return;
         }
+        ChatHeads.INSTANCE.hideRepeated((ChatComponent) (Object) this);
         chatting$installPreview();
     }
     *///?} elif >=26 {
@@ -190,6 +191,7 @@ public class ChatComponentMixin implements ChatComponentHook {
             ci.cancel();
             return;
         }
+        ChatHeads.INSTANCE.hideRepeated((ChatComponent) (Object) this);
         chatting$installPreview();
     }
     //?}
@@ -197,8 +199,6 @@ public class ChatComponentMixin implements ChatComponentHook {
     @Unique
     @Nullable
     private PlayerInfo chatting$pendingHead;
-    @Unique
-    private boolean chatting$pendingHideHead;
     @Unique
     private boolean chatting$headConsumed;
     @Unique
@@ -225,8 +225,6 @@ public class ChatComponentMixin implements ChatComponentHook {
         chatting$currentMessage = guiMessage;
         chatting$headConsumed = false;
         chatting$pendingHead = ChatHeads.INSTANCE.detect(guiMessage.content());
-        chatting$pendingHideHead = ChattingConfig.INSTANCE.getHideChatHeadOnConsecutiveMessages()
-                && ChatHeads.INSTANCE.sameOwner(chatting$pendingHead, ChatHover.entryOwner((ChatComponent) (Object) this, 0));
         if (!chatting$refreshing) SmoothChat.INSTANCE.start();
         chatting$addingMessage = true;
         chatting$scrollPosBefore = chatScrollbarPos;
@@ -256,8 +254,7 @@ public class ChatComponentMixin implements ChatComponentHook {
         if (chatting$headConsumed) return;
         chatting$headConsumed = true;
         ((ChatLineHook) element).chatting$setPlayerInfo(chatting$pendingHead);
-        ((ChatLineHook) element).chatting$setHeadHidden(chatting$pendingHideHead);
-        ChatHeads.INSTANCE.tag(((GuiMessage.Line) element).content(), chatting$pendingHead, chatting$pendingHideHead);
+        ChatHeads.INSTANCE.tag(((GuiMessage.Line) element).content(), chatting$pendingHead);
     }
     //?} else {
     /*@Unique
@@ -286,8 +283,6 @@ public class ChatComponentMixin implements ChatComponentHook {
         chatting$newLines = 0;
         chatting$headConsumed = false;
         chatting$pendingHead = ChatHeads.INSTANCE.detect(component);
-        chatting$pendingHideHead = ChattingConfig.INSTANCE.getHideChatHeadOnConsecutiveMessages()
-            && ChatHeads.INSTANCE.sameOwner(chatting$pendingHead, ChatHover.entryOwner((ChatComponent) (Object) this, 0));
         if (!chatting$refreshing) SmoothChat.INSTANCE.start();
         chatting$addingMessage = true;
         chatting$scrollPosBefore = chatScrollbarPos;
@@ -340,8 +335,7 @@ public class ChatComponentMixin implements ChatComponentHook {
         if (chatting$headConsumed) return;
         chatting$headConsumed = true;
         ((ChatLineHook) element).chatting$setPlayerInfo(chatting$pendingHead);
-        ((ChatLineHook) element).chatting$setHeadHidden(chatting$pendingHideHead);
-        ChatHeads.INSTANCE.tag((GuiMessage) element, chatting$pendingHead, chatting$pendingHideHead);
+        ChatHeads.INSTANCE.tag((GuiMessage) element, chatting$pendingHead);
     }
     *///?}
 
@@ -462,6 +456,7 @@ public class ChatComponentMixin implements ChatComponentHook {
             ci.cancel();
             return;
         }
+        ChatHeads.INSTANCE.hideRepeated((ChatComponent) (Object) this);
         chatting$installPreview();
         // the peek ModifyVariable may run after this, so the same OR is applied here
         chatting$visibleLines = chatting$countVisibleLines(tick,
@@ -537,6 +532,7 @@ public class ChatComponentMixin implements ChatComponentHook {
             ci.cancel();
             return;
         }
+        ChatHeads.INSTANCE.hideRepeated((ChatComponent) (Object) this);
         chatting$installPreview();
     }
 
