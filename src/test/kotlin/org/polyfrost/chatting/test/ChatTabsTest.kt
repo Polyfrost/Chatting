@@ -215,4 +215,15 @@ class ChatTabsTest {
         ChatTabs.handleFile(file)
         Assertions.assertEquals(old, dir.resolve("chattabs.broken-1.json").readText())
     }
+
+    @Test
+    fun `old tabs in a read-only file are still used`(@TempDir dir: Path) {
+        val file = dir.resolve("chattabs.json")
+        file.writeText("""{"version": 6, "tabs": [{"enabled": true, "name": "MINE", "contains": ["mine"]}]}""")
+        file.toFile().setReadOnly()
+        ChatTabs.tabs.clear()
+        ChatTabs.handleFile(file)
+        Assertions.assertEquals(listOf("MINE"), ChatTabs.tabs.map { it.name })
+        Assertions.assertEquals(listOf(file), dir.listDirectoryEntries())
+    }
 }

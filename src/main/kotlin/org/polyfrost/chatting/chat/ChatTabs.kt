@@ -8,7 +8,9 @@ import com.google.gson.JsonPrimitive
 import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
+import org.apache.logging.log4j.LogManager
 import org.polyfrost.chatting.config.ChattingConfig
+import java.io.IOException
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.exists
@@ -17,6 +19,7 @@ import kotlin.io.path.writeText
 
 object ChatTabs {
     private val GSON = GsonBuilder().setPrettyPrinting().create()
+    private val LOGGER = LogManager.getLogger("Chatting")
 
     val tabs = arrayListOf<ChatTab>()
     val currentTabs = arrayListOf<ChatTab>()
@@ -95,7 +98,13 @@ object ChatTabs {
                 if (chatTab.enabled) tabs.add(chatTab)
             }
             // written last so a tab that can't be read leaves the player's file as it was
-            if (outdated) file.writeText(GSON.toJson(chatTabJson))
+            if (outdated) {
+                try {
+                    file.writeText(GSON.toJson(chatTabJson))
+                } catch (e: IOException) {
+                    LOGGER.warn("Failed to save the updated chat tabs", e)
+                }
+            }
         } catch (e: Throwable) {
             if (BrokenFiles.moveAside(file, "chat tabs", e)) {
                 generateNewFile(file)
