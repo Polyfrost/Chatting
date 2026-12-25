@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Updated to OneConfig 1.12.1
 - Required Fabric Loader 0.19.5
 - Improved how the own message highlight detects your messages
+- Improved the performance of chat heads and chat tabs
 
 ### Removed
 
@@ -21,6 +22,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Fixed deleting a message jumping chat back to the bottom
 - Fixed deleting a message in a chat tab doing nothing or hiding other messages
+- Fixed chat freezing on 1.8.9 with a long chat history
+- Fixed chat history getting lost in tabs and search on 1.8.9
+- Fixed chat heads disappearing after the player leaves
 
 ## [3.2.10] - 2026-12-24
 

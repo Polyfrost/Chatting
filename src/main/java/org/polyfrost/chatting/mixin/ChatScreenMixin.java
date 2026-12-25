@@ -16,11 +16,9 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;
 import org.polyfrost.chatting.chat.ChatBackground;
 import org.polyfrost.chatting.chat.ChatButtons;
-import org.polyfrost.chatting.chat.ChatHeads;
 import org.polyfrost.chatting.chat.ChatHover;
 import org.polyfrost.chatting.chat.ChatScreenshot;
 import org.polyfrost.chatting.chat.ChatScrolling;
@@ -499,18 +497,6 @@ public abstract class ChatScreenMixin extends Screen {
         int top = ChatHover.entryTop(chat, lineIndex);
         all.removeIf(message -> message == parent);
         trimmed.subList(bottom, top + 1).clear();
-
-        // the next message hides its head when the one before it is from the same player
-        if (bottom > 0) {
-            //~ if =1.8.9 'GuiMessage.Line' -> 'GuiMessage'
-            GuiMessage.Line next = trimmed.get(bottom - 1);
-            PlayerInfo owner = next.chatting$getPlayerInfo();
-            boolean hideHead = ChattingConfig.INSTANCE.getHideChatHeadOnConsecutiveMessages()
-                    && ChatHeads.INSTANCE.sameOwner(owner, ChatHover.entryOwner(chat, bottom));
-            next.chatting$setHeadHidden(hideHead);
-            //~ if =1.8.9 'next.content()' -> 'next'
-            ChatHeads.INSTANCE.tag(next.content(), owner, hideHead);
-        }
 
         int scroll = chat.chatScrollbarPos;
         chat.scrollChat(-Math.max(0, Math.min(scroll, top + 1) - bottom));

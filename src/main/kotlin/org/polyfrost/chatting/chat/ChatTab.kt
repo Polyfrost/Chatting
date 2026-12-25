@@ -1,5 +1,6 @@
 package org.polyfrost.chatting.chat
 
+import com.google.common.collect.MapMaker
 import com.google.gson.annotations.SerializedName
 import net.minecraft.ChatFormatting
 import net.minecraft.network.chat.Component
@@ -32,15 +33,22 @@ data class ChatTab(
     var compiledIgnoreRegex: ChatRegexes? = null
 
     @Transient
+    private var results: MutableMap<Component, Boolean>? = null
+
+    @Transient
     var messages: List<String>? = ArrayList()
 
     /** GSON skips @Transient fields so compile the regexes after deserialisation */
     fun initialize() {
         compiledRegex = ChatRegexes(uncompiledRegex)
         compiledIgnoreRegex = ChatRegexes(uncompiledIgnoreRegex)
+        results = MapMaker().weakKeys().makeMap()
     }
 
-    fun shouldRender(chatComponent: Component): Boolean {
+    fun shouldRender(chatComponent: Component): Boolean =
+        results?.getOrPut(chatComponent) { matches(chatComponent) } ?: matches(chatComponent)
+
+    private fun matches(chatComponent: Component): Boolean {
         val message =
             (if (unformatted) ChatFormatting.stripFormatting(chatComponent.string) ?: chatComponent.string
             else LegacyText.toFormatted(chatComponent)).let {

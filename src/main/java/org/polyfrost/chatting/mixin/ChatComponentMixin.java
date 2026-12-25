@@ -156,6 +156,7 @@ public class ChatComponentMixin implements ChatComponentHook {
             ci.cancel();
             return;
         }
+        ChatHeads.INSTANCE.hideRepeated((ChatComponent) (Object) this);
         chatting$installPreview();
     }
     *///?} elif >=26 {
@@ -190,6 +191,7 @@ public class ChatComponentMixin implements ChatComponentHook {
             ci.cancel();
             return;
         }
+        ChatHeads.INSTANCE.hideRepeated((ChatComponent) (Object) this);
         chatting$installPreview();
     }
     //?}
@@ -197,8 +199,6 @@ public class ChatComponentMixin implements ChatComponentHook {
     @Unique
     @Nullable
     private PlayerInfo chatting$pendingHead;
-    @Unique
-    private boolean chatting$pendingHideHead;
     @Unique
     private boolean chatting$headConsumed;
     @Unique
@@ -216,19 +216,15 @@ public class ChatComponentMixin implements ChatComponentHook {
 
     @Inject(method = "addMessageToDisplayQueue", at = @At("HEAD"), cancellable = true)
     private void chatting$detectHead(GuiMessage guiMessage, CallbackInfo ci) {
-        chatting$pendingOwn = OwnMessages.INSTANCE.shouldHighlight(guiMessage.content());
         if ((ChatTabs.INSTANCE.shouldFilter() && !ChatTabs.INSTANCE.shouldRender(guiMessage.content()))
                 || (ChatSearch.INSTANCE.shouldFilter() && !ChatSearch.INSTANCE.matches(guiMessage.content()))) {
             ci.cancel();
             return;
         }
         chatting$currentMessage = guiMessage;
+        chatting$pendingOwn = OwnMessages.INSTANCE.shouldHighlight(guiMessage.content());
         chatting$headConsumed = false;
-        chatting$pendingHead = ChattingConfig.INSTANCE.getShowChatHeads()
-                ? ChatHeads.INSTANCE.detect(guiMessage.content())
-                : null;
-        chatting$pendingHideHead = ChattingConfig.INSTANCE.getHideChatHeadOnConsecutiveMessages()
-                && ChatHeads.INSTANCE.sameOwner(chatting$pendingHead, ChatHover.entryOwner((ChatComponent) (Object) this, 0));
+        chatting$pendingHead = ChatHeads.INSTANCE.detect(guiMessage.content());
         if (!chatting$refreshing) SmoothChat.INSTANCE.start();
         chatting$addingMessage = true;
         chatting$scrollPosBefore = chatScrollbarPos;
@@ -258,41 +254,49 @@ public class ChatComponentMixin implements ChatComponentHook {
         if (chatting$headConsumed) return;
         chatting$headConsumed = true;
         ((ChatLineHook) element).chatting$setPlayerInfo(chatting$pendingHead);
-        ((ChatLineHook) element).chatting$setHeadHidden(chatting$pendingHideHead);
-        ChatHeads.INSTANCE.tag(((GuiMessage.Line) element).content(), chatting$pendingHead, chatting$pendingHideHead);
+        ChatHeads.INSTANCE.tag(((GuiMessage.Line) element).content(), chatting$pendingHead);
     }
     //?} else {
     /*@Unique
     private int chatting$newLines;
+    @Unique
+    private boolean chatting$hidden;
+    @Unique
+    @Nullable
+    private GuiMessage chatting$refreshedMessage;
+
+    @Inject(method = "rescaleChat", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/ChatComponent;addMessage(Lnet/minecraft/network/chat/Component;IIZ)V"))
+    private void chatting$trackRefreshed(CallbackInfo ci, @Local GuiMessage message) {
+        chatting$refreshedMessage = message;
+    }
 
     // 1.8.9 adds history and display lines together, so keep filtered messages in history
     @Inject(method = "addMessage(Lnet/minecraft/network/chat/Component;IIZ)V", at = @At("HEAD"), cancellable = true)
     private void chatting$detectHead(Component component, int chatLineId, int updateCounter, boolean displayOnly, CallbackInfo ci) {
-        chatting$pendingOwn = OwnMessages.INSTANCE.shouldHighlight(component);
-        if ((ChatTabs.INSTANCE.shouldFilter() && !ChatTabs.INSTANCE.shouldRender(component))
-            || (ChatSearch.INSTANCE.shouldFilter() && !ChatSearch.INSTANCE.matches(component))) {
-            chatting$keepInHistory(component, chatLineId, updateCounter, displayOnly);
-            ci.cancel();
+        chatting$hidden = (ChatTabs.INSTANCE.shouldFilter() && !ChatTabs.INSTANCE.shouldRender(component))
+            || (ChatSearch.INSTANCE.shouldFilter() && !ChatSearch.INSTANCE.matches(component));
+        chatting$pendingOwn = !chatting$hidden && OwnMessages.INSTANCE.shouldHighlight(component);
+        if (chatting$hidden) {
+            if (displayOnly) ci.cancel();
             return;
         }
         chatting$newLines = 0;
         chatting$headConsumed = false;
-        chatting$pendingHead = ChattingConfig.INSTANCE.getShowChatHeads()
-            ? ChatHeads.INSTANCE.detect(component)
-            : null;
-        chatting$pendingHideHead = ChattingConfig.INSTANCE.getHideChatHeadOnConsecutiveMessages()
-            && ChatHeads.INSTANCE.sameOwner(chatting$pendingHead, ChatHover.entryOwner((ChatComponent) (Object) this, 0));
+        chatting$pendingHead = ChatHeads.INSTANCE.detect(component);
         if (!chatting$refreshing) SmoothChat.INSTANCE.start();
         chatting$addingMessage = true;
         chatting$scrollPosBefore = chatScrollbarPos;
     }
 
-    @Unique
-    private void chatting$keepInHistory(Component component, int chatLineId, int updateCounter, boolean displayOnly) {
-        if (chatLineId != 0) ((ChatComponent) (Object) this).removeMessage(chatLineId);
-        if (displayOnly) return;
-        allMessages.add(0, new GuiMessage(updateCounter, component, chatLineId));
-        while (allMessages.size() > 100) allMessages.remove(allMessages.size() - 1);
+    @WrapOperation(method = "addMessage(Lnet/minecraft/network/chat/Component;IIZ)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/ComponentRenderUtils;wrapText(Lnet/minecraft/network/chat/Component;ILnet/minecraft/client/gui/Font;ZZ)Ljava/util/List;"))
+    private List<Component> chatting$skipHiddenLines(Component text, int width, Font font, boolean keepFormatting, boolean forceColor, Operation<List<Component>> original) {
+        return chatting$hidden ? List.of() : original.call(text, width, font, keepFormatting, forceColor);
+    }
+
+    // vanilla removes the old message with the same ID, which on a refresh is this one
+    @WrapWithCondition(method = "addMessage(Lnet/minecraft/network/chat/Component;IIZ)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/ChatComponent;removeMessage(I)V"))
+    private boolean chatting$keepRefreshed(ChatComponent chat, int id, Component component, int chatLineId, int updateCounter, boolean displayOnly) {
+        return !displayOnly;
     }
 
     @ModifyExpressionValue(method = "addMessage(Lnet/minecraft/network/chat/Component;IIZ)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/Mth;floor(F)I"))
@@ -307,20 +311,13 @@ public class ChatComponentMixin implements ChatComponentHook {
     }
 
     @Inject(method = "addMessage(Lnet/minecraft/network/chat/Component;IIZ)V", at = @At("RETURN"))
-    @SuppressWarnings("ReferenceEquality") // the entry vanilla just added holds this exact component
     private void chatting$endDisplayQueue(Component component, int chatLineId, int updateCounter, boolean displayOnly, CallbackInfo ci) {
         if (!chatting$addingMessage) return;
         chatting$addingMessage = false;
         int delta = chatScrollbarPos - chatting$scrollPosBefore;
         if (delta != 0) ChatScrolling.INSTANCE.shift(delta);
         // the history entry only exists after vanilla adds it
-        GuiMessage parent = null;
-        for (GuiMessage entry : allMessages) {
-            if (entry.content() == component) {
-                parent = entry;
-                break;
-            }
-        }
+        GuiMessage parent = displayOnly ? chatting$refreshedMessage : allMessages.get(0);
         // wrapped lines are inserted at the front, so index 0 ends the entry
         int count = Math.min(chatting$newLines, trimmedMessages.size());
         for (int i = 0; i < count; i++) {
@@ -338,8 +335,7 @@ public class ChatComponentMixin implements ChatComponentHook {
         if (chatting$headConsumed) return;
         chatting$headConsumed = true;
         ((ChatLineHook) element).chatting$setPlayerInfo(chatting$pendingHead);
-        ((ChatLineHook) element).chatting$setHeadHidden(chatting$pendingHideHead);
-        ChatHeads.INSTANCE.tag((GuiMessage) element, chatting$pendingHead, chatting$pendingHideHead);
+        ChatHeads.INSTANCE.tag((GuiMessage) element, chatting$pendingHead);
     }
     *///?}
 
@@ -404,6 +400,8 @@ public class ChatComponentMixin implements ChatComponentHook {
     @Inject(method = "refreshTrimmedMessages", at = @At("RETURN"))
     private void chatting$endRefresh(CallbackInfo ci) {
         chatting$refreshing = false;
+        //? if = 1.8.9
+        //chatting$refreshedMessage = null;
     }
 
     //? if = 1.8.9 {
@@ -458,6 +456,7 @@ public class ChatComponentMixin implements ChatComponentHook {
             ci.cancel();
             return;
         }
+        ChatHeads.INSTANCE.hideRepeated((ChatComponent) (Object) this);
         chatting$installPreview();
         // the peek ModifyVariable may run after this, so the same OR is applied here
         chatting$visibleLines = chatting$countVisibleLines(tick,
@@ -533,6 +532,7 @@ public class ChatComponentMixin implements ChatComponentHook {
             ci.cancel();
             return;
         }
+        ChatHeads.INSTANCE.hideRepeated((ChatComponent) (Object) this);
         chatting$installPreview();
     }
 
