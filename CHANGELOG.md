@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.11] - 2026-12-25
+
 ### Changed
 
 - Updated to OneConfig 1.12.1
@@ -25,7 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed chat freezing on 1.8.9 with a long chat history
 - Fixed chat history getting lost in tabs and search on 1.8.9
 - Fixed chat heads disappearing after the player leaves
-- Fixed the HUD editor chat preview editor bouncing on new messages on 1.8.9
+- Fixed the HUD editor chat preview bouncing on new messages on 1.8.9
 
 ## [3.2.10] - 2026-12-24
 

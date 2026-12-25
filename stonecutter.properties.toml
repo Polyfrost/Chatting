@@ -1,6 +1,6 @@
 mod.id = "chatting"
 mod.name = "Chatting"
-mod.version = "3.2.10"
+mod.version = "3.2.11"
 mod.description = "Bringing a fresh look to the Minecraft chat, with various improvements and features."
 
 publish.modrinth = "8pJYUDNi"
