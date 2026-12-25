@@ -538,6 +538,7 @@ public class ChatComponentMixin implements ChatComponentHook {
 
     @Inject(method = "render", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/platform/GlStateManager;pushMatrix()V", ordinal = 0, shift = At.Shift.AFTER))
     private void chatting$translateNewMessage(int ticks, CallbackInfo ci) {
+        if (chatting$previewing) return;
         GlStateManager.translatef(0f, SmoothChat.INSTANCE.translateY(hasNewMessagesSinceScroll), 0f);
     }
 
