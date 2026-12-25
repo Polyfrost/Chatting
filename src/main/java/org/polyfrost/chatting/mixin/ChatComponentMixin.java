@@ -216,13 +216,13 @@ public class ChatComponentMixin implements ChatComponentHook {
 
     @Inject(method = "addMessageToDisplayQueue", at = @At("HEAD"), cancellable = true)
     private void chatting$detectHead(GuiMessage guiMessage, CallbackInfo ci) {
-        chatting$pendingOwn = OwnMessages.INSTANCE.shouldHighlight(guiMessage.content());
         if ((ChatTabs.INSTANCE.shouldFilter() && !ChatTabs.INSTANCE.shouldRender(guiMessage.content()))
                 || (ChatSearch.INSTANCE.shouldFilter() && !ChatSearch.INSTANCE.matches(guiMessage.content()))) {
             ci.cancel();
             return;
         }
         chatting$currentMessage = guiMessage;
+        chatting$pendingOwn = OwnMessages.INSTANCE.shouldHighlight(guiMessage.content());
         chatting$headConsumed = false;
         chatting$pendingHead = ChatHeads.INSTANCE.detect(guiMessage.content());
         if (!chatting$refreshing) SmoothChat.INSTANCE.start();
@@ -273,9 +273,9 @@ public class ChatComponentMixin implements ChatComponentHook {
     // 1.8.9 adds history and display lines together, so keep filtered messages in history
     @Inject(method = "addMessage(Lnet/minecraft/network/chat/Component;IIZ)V", at = @At("HEAD"), cancellable = true)
     private void chatting$detectHead(Component component, int chatLineId, int updateCounter, boolean displayOnly, CallbackInfo ci) {
-        chatting$pendingOwn = OwnMessages.INSTANCE.shouldHighlight(component);
         chatting$hidden = (ChatTabs.INSTANCE.shouldFilter() && !ChatTabs.INSTANCE.shouldRender(component))
             || (ChatSearch.INSTANCE.shouldFilter() && !ChatSearch.INSTANCE.matches(component));
+        chatting$pendingOwn = !chatting$hidden && OwnMessages.INSTANCE.shouldHighlight(component);
         if (chatting$hidden) {
             if (displayOnly) ci.cancel();
             return;
