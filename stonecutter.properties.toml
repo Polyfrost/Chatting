@@ -7,6 +7,8 @@ publish.modrinth = "8pJYUDNi"
 publish.curseforge = "1147241"
 publish.github = "Polyfrost/Chatting"
 
+deps.oneconfig = "1.13.0"
+
 ["1.8.9"]
 deps.osl = "0.21.0"
 deps.modmenu = "0.5.0+mc1.8.9"

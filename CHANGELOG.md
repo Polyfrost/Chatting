@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Updated to OneConfig 1.13.0
+
 ## [3.2.11] - 2026-12-25
 
 ### Changed
