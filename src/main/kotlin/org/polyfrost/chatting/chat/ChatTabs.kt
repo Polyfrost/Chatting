@@ -10,8 +10,14 @@ import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.chatting.config.ChattingConfig
+import org.polyfrost.oneconfig.api.notifications.v1.NotificationType
+import org.polyfrost.oneconfig.api.notifications.v1.Notifications
+import java.io.IOException
+import java.nio.file.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.exists
+import kotlin.io.path.moveTo
+import kotlin.io.path.name
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 
@@ -31,9 +37,12 @@ object ChatTabs {
         initialized = true
         tabFile.parent.createDirectories()
         if (!tabFile.exists()) {
-            generateNewFile()
+            generateNewFile(tabFile)
         } else {
-            handleFile()
+            val backup = handleFile(tabFile)
+            if (backup != null) {
+                Notifications.send("Chatting", "Your chat tabs could not be read and were reset. The old file was saved as ${backup.name}.", NotificationType.ERROR)
+            }
         }
         tabs.forEach { it.initialize() }
         currentTabs.clear()
@@ -75,9 +84,10 @@ object ChatTabs {
         return tab.prefix + message
     }
 
-    private fun handleFile() {
+    // returns the backup of the player's file if it had to be reset
+    internal fun handleFile(file: Path): Path? {
         try {
-            val chatTabJson = GSON.fromJson(tabFile.readText(), ChatTabsJson::class.java)
+            val chatTabJson = GSON.fromJson(file.readText(), ChatTabsJson::class.java)
             if (chatTabJson.version < ChatTabsJson.VERSION) {
                 chatTabJson.tabs.forEach {
                     val obj = it.asJsonObject
@@ -89,7 +99,7 @@ object ChatTabs {
                     if (chatTabJson.version < 7) applyVersion7Changes(obj)
                 }
                 chatTabJson.version = ChatTabsJson.VERSION
-                tabFile.writeText(GSON.toJson(chatTabJson))
+                file.writeText(GSON.toJson(chatTabJson))
             }
             chatTabJson.tabs.forEach {
                 val chatTab = GSON.fromJson(it.toString(), ChatTab::class.java)
@@ -97,9 +107,19 @@ object ChatTabs {
             }
         } catch (e: Throwable) {
             LOGGER.error("Failed to read chat tabs, resetting them", e)
-            val _ = runCatching { tabFile.writeText("") }
-            generateNewFile()
+            val backup = generateSequence(1) { it + 1 }.map { file.resolveSibling("chattabs.broken-$it.json") }.first { !it.exists() }
+            try {
+                file.moveTo(backup)
+            } catch (e: IOException) {
+                LOGGER.error("Failed to back up chat tabs, using the defaults without saving them", e)
+                tabs.clear()
+                tabs.addAll(defaultTabs())
+                return null
+            }
+            generateNewFile(file)
+            return backup
         }
+        return null
     }
 
     private fun applyVersion2Changes(json: JsonObject) {
@@ -200,12 +220,12 @@ object ChatTabs {
         FILTER_KEYS.forEach { key -> replacement[key]?.let { json.add(key, it) } }
     }
 
-    private fun generateNewFile() {
+    private fun generateNewFile(file: Path) {
         tabs.clear()
         val jsonObject = JsonObject()
         jsonObject.add("tabs", generateDefaultTabs())
         jsonObject.addProperty("version", ChatTabsJson.VERSION)
-        tabFile.writeText(GSON.toJson(jsonObject))
+        file.writeText(GSON.toJson(jsonObject))
     }
 
     private fun generateDefaultTabs(): JsonArray {
