@@ -682,7 +682,7 @@ public class ChatComponentMixin implements ChatComponentHook {
         return ChatHeads.INSTANCE.shouldOffset(line.chatting$getPlayerInfo()) ? 10 : 0;
     }
 
-    // Outermost, as another mod's wrap of this fill may not call the original (Argentum).
+    // has to wrap outside Argentum, which skips this call while it batches chat text
     @WrapOperation(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/ChatComponent;fill(IIIII)V", ordinal = 0), order = 2000)
     private void chatting$inline$hoverBackground(int left, int top, int right, int bottom, int vanillaColor, Operation<Void> original, int ticks) {
         right += chatting$buttonBackgroundWidth();
