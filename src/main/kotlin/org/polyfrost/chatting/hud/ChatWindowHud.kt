@@ -206,14 +206,9 @@ class ChatWindowHud : LegacyHud(
 
         @JvmStatic
         fun shouldHideForVisibility(chatFocused: Boolean): Boolean {
-            if (!ChattingConfig.modEnabled) return false
+            if (!ChattingConfig.modEnabled || chatFocused || Chatting.peeking) return false
             val hud = placed() ?: return false
-            if (HudManager.isPreviewing(hud)) return false
-            if ((HudManager.allHudsHiddenByKey || hud.effectivelyHidden) && !chatFocused && !Chatting.peeking) return true
-            if (HudManager.isDebugScreenVisible && !hud.showInF3) return true
-            if (HudManager.isTabListVisible && !hud.showInTab) return true
-            if (HudManager.isGuiScreenOpen && !chatFocused && !hud.showInScreens) return true
-            return false
+            return !HudManager.shouldDraw(hud)
         }
 
         @JvmStatic
