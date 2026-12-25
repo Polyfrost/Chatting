@@ -8,22 +8,15 @@ import com.google.gson.JsonPrimitive
 import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
-import org.apache.logging.log4j.LogManager
 import org.polyfrost.chatting.config.ChattingConfig
-import org.polyfrost.oneconfig.api.notifications.v1.NotificationType
-import org.polyfrost.oneconfig.api.notifications.v1.Notifications
-import java.io.IOException
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.exists
-import kotlin.io.path.moveTo
-import kotlin.io.path.name
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 
 object ChatTabs {
     private val GSON = GsonBuilder().setPrettyPrinting().create()
-    private val LOGGER = LogManager.getLogger("Chatting")
 
     val tabs = arrayListOf<ChatTab>()
     val currentTabs = arrayListOf<ChatTab>()
@@ -39,10 +32,7 @@ object ChatTabs {
         if (!tabFile.exists()) {
             generateNewFile(tabFile)
         } else {
-            val backup = handleFile(tabFile)
-            if (backup != null) {
-                Notifications.send("Chatting", "Your chat tabs could not be read and were reset. The old file was saved as ${backup.name}.", NotificationType.ERROR)
-            }
+            handleFile(tabFile)
         }
         tabs.forEach { it.initialize() }
         currentTabs.clear()
@@ -84,8 +74,7 @@ object ChatTabs {
         return tab.prefix + message
     }
 
-    // returns the backup of the player's file if it had to be reset
-    internal fun handleFile(file: Path): Path? {
+    internal fun handleFile(file: Path) {
         try {
             val chatTabJson = GSON.fromJson(file.readText(), ChatTabsJson::class.java)
             if (chatTabJson.version < ChatTabsJson.VERSION) {
@@ -106,20 +95,13 @@ object ChatTabs {
                 if (chatTab.enabled) tabs.add(chatTab)
             }
         } catch (e: Throwable) {
-            LOGGER.error("Failed to read chat tabs, resetting them", e)
-            val backup = generateSequence(1) { it + 1 }.map { file.resolveSibling("chattabs.broken-$it.json") }.first { !it.exists() }
-            try {
-                file.moveTo(backup)
-            } catch (e: IOException) {
-                LOGGER.error("Failed to back up chat tabs, using the defaults without saving them", e)
+            if (BrokenFiles.moveAside(file, "chat tabs", e)) {
+                generateNewFile(file)
+            } else {
                 tabs.clear()
                 tabs.addAll(defaultTabs())
-                return null
             }
-            generateNewFile(file)
-            return backup
         }
-        return null
     }
 
     private fun applyVersion2Changes(json: JsonObject) {
