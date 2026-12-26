@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- HUDs can be moved in front of or behind the chat window from the HUD editor, with a OneConfig version that supports ordering HUDs. On Minecraft 1.21.1 and newer, chat still covers them while the chat screen is open
+
 ### Changed
 
 - Updated to OneConfig 1.13.0

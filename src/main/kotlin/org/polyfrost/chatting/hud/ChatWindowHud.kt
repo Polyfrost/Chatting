@@ -39,6 +39,10 @@ class ChatWindowHud : LegacyHud(
 
     override val previewsBehindMenu: Boolean get() = false
 
+    // shortcut: overrides Hud.isChatWindow at runtime only, add `override` once deps.oneconfig has it
+    @Suppress("unused")
+    val isChatWindow: Boolean get() = ChattingConfig.modEnabled
+
     override fun multipleInstancesAllowed() = false
 
     override fun deletable() = false
