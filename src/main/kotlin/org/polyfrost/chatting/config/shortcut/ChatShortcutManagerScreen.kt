@@ -79,7 +79,7 @@ class ChatShortcutManagerScreen : OneConfigComposeScreen() {
     private fun back() {
         if (closing) return
         closing = true
-        OneConfigUI.open(OneConfigDestination.ModConfig(OneConfigPages.modConfig(ChattingConfig.id, "Shortcuts")))
+        OneConfigUI.open(OneConfigDestination.ModConfig(OneConfigPages.modConfig(ChattingConfig.id, "chatting.config.category.shortcuts")))
     }
 
     @Composable
