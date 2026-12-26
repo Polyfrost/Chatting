@@ -30,118 +30,118 @@ object ChattingConfig : Config(
 ) {
 
     @Switch(
-        title = "Enabled", category = "General",
-        description = "Turn all Chatting features on or off."
+        title = "chatting.config.mod-enabled", category = "chatting.config.category.general",
+        description = "chatting.config.mod-enabled.description"
     )
     var modEnabled = true
 
     @Dropdown(
-        title = "Text Shadow", category = "General", options = ["Off", "On"],
-        description = "Draw a shadow behind chat text, like vanilla."
+        title = "chatting.config.text-render-type", category = "chatting.config.category.general", options = ["chatting.config.text-render-type.option.off", "chatting.config.text-render-type.option.on"],
+        description = "chatting.config.text-render-type.description"
     )
     var textRenderType = 1
         get() = if (modEnabled) field else 1
 
     @Color(
-        title = "Chat Background Color & Opacity", category = "General",
-        description = "Set the opacity with the color picker's alpha slider. Minecraft's Chat Settings > Text Background Opacity also applies on top."
+        title = "chatting.config.chat-background-color", category = "chatting.config.category.general",
+        description = "chatting.config.chat-background-color.description"
     )
     var chatBackgroundColor = PolyColor.rgba(0, 0, 0, 255)
 
     @Switch(
-        title = "Separate Unfocused Background", category = "General",
-        description = "Use a different background color while chat is closed."
+        title = "chatting.config.separate-unfocused-background", category = "chatting.config.category.general",
+        description = "chatting.config.separate-unfocused-background.description"
     )
     var separateUnfocusedBackground = false
 
     @Color(
-        title = "Closed Chat Background Color & Opacity", category = "General",
-        description = "Background while chat is closed. Set the opacity with the color picker's alpha slider."
+        title = "chatting.config.unfocused-chat-background-color", category = "chatting.config.category.general",
+        description = "chatting.config.unfocused-chat-background-color.description"
     )
     var unfocusedChatBackgroundColor = PolyColor.rgba(0, 0, 0, 255)
 
     @Switch(
-        title = "Hover Highlight", category = "General",
-        description = "Show the hover background and per-message buttons when pointing at a chat message."
+        title = "chatting.config.hover-highlight", category = "chatting.config.category.general",
+        description = "chatting.config.hover-highlight.description"
     )
     var hoverHighlight = true
         get() = modEnabled && field
 
     @Color(
-        title = "Hover Message Background Color", category = "General",
-        description = "The color of the chat background when hovering over a message."
+        title = "chatting.config.hovered-chat-background-color", category = "chatting.config.category.general",
+        description = "chatting.config.hovered-chat-background-color.description"
     )
     var hoveredChatBackgroundColor = PolyColor.rgba(80, 80, 80, 128)
 
     @Switch(
-        title = "Rounded Chat Corners", category = "General",
-        description = "Round the outer corners of the chat message block."
+        title = "chatting.config.rounded-chat-corners", category = "chatting.config.category.general",
+        description = "chatting.config.rounded-chat-corners.description"
     )
     var roundedChatCorners = false
         get() = modEnabled && field
 
     @Slider(
-        title = "Corner Radius", category = "General",
-        description = "Radius of the rounded chat corners, in chat pixels.",
+        title = "chatting.config.chat-corner-radius", category = "chatting.config.category.general",
+        description = "chatting.config.chat-corner-radius.description",
         min = 1f, max = 16f, step = 1f
     )
     var chatCornerRadius = 6f
 
     @Switch(
-        title = "Message Fade", category = "General",
-        description = "Fade out chat messages after a period of time."
+        title = "chatting.config.fade", category = "chatting.config.category.general",
+        description = "chatting.config.fade.description"
     )
     var fade = true
         get() = !modEnabled || field
 
     @Slider(
-        title = "Time Before Fade", category = "General",
-        description = "If set to 0, you can only see messages by opening chat.",
+        title = "chatting.config.fade-time", category = "chatting.config.category.general",
+        description = "chatting.config.fade-time.description",
         min = 0f, max = 20f
     )
     var fadeTime = 10f
 
     @Switch(
-        title = "Underlined Links", category = "General",
-        description = "Makes clickable links in chat blue and underlined.",
+        title = "chatting.config.underlined-links", category = "chatting.config.category.general",
+        description = "chatting.config.underlined-links.description",
     )
     var underlinedLinks = false
 
     @Switch(
-        title = "Highlight Own Messages", category = "Own Messages",
-        description = "Highlight messages you send."
+        title = "chatting.config.highlight-own-messages", category = "chatting.config.category.own-messages",
+        description = "chatting.config.highlight-own-messages.description"
     )
     var highlightOwnMessages = false
         get() = modEnabled && field
 
     @Switch(
-        title = "Own Message Background", category = "Own Messages",
-        description = "Fill the background of your own messages with the color below."
+        title = "chatting.config.own-message-background", category = "chatting.config.category.own-messages",
+        description = "chatting.config.own-message-background.description"
     )
     var ownMessageBackground = true
 
     @Color(
-        title = "Own Message Color", category = "Own Messages",
-        description = "The background color of your own messages. Opacity stacks with Minecraft's own chat background opacity."
+        title = "chatting.config.own-message-color", category = "chatting.config.category.own-messages",
+        description = "chatting.config.own-message-color.description"
     )
     var ownMessageColor = PolyColor.rgba(40, 90, 140, 255)
 
     @Switch(
-        title = "Color Own Message Text", category = "Own Messages",
-        description = "Draw the text of your own messages in the color below, replacing their formatting colors."
+        title = "chatting.config.color-own-message-text", category = "chatting.config.category.own-messages",
+        description = "chatting.config.color-own-message-text.description"
     )
     var colorOwnMessageText = false
 
     @Color(
-        title = "Own Message Text Color", category = "Own Messages",
-        description = "The text color of your own messages.",
+        title = "chatting.config.own-message-text-color", category = "chatting.config.category.own-messages",
+        description = "chatting.config.own-message-text-color.description",
         alpha = false
     )
     var ownMessageTextColor = PolyColor.rgba(255, 170, 0, 255)
 
     @Switch(
-        title = "Bold Own Messages", category = "Own Messages",
-        description = "Make the text of your own messages bold."
+        title = "chatting.config.bold-own-messages", category = "chatting.config.category.own-messages",
+        description = "chatting.config.bold-own-messages.description"
     )
     var boldOwnMessages = false
 
@@ -152,274 +152,274 @@ object ChattingConfig : Config(
     var chatWindowLockMigrated = false
 
     @Switch(
-        title = "Custom Chat Width", category = "Chat Window",
-        description = "Set an exact width for the chat window instead of using the vanilla chat width option."
+        title = "chatting.config.custom-chat-width", category = "chatting.config.category.chat-window",
+        description = "chatting.config.custom-chat-width.description"
     )
     var customChatWidth = false
         get() = modEnabled && field
 
     @Slider(
-        title = "Chat Width (px)", category = "Chat Window",
-        description = "The width of the chat window, in GUI pixels.",
+        title = "chatting.config.chat-width", category = "chatting.config.category.chat-window",
+        description = "chatting.config.chat-width.description",
         min = 40f, max = 2160f, step = 1f
     )
     var chatWidth = 320
         get() = field.coerceIn(40, 2160)
 
     @Switch(
-        title = "Custom Chat Height", category = "Chat Window",
-        description = "Set exact heights for the chat window instead of using the vanilla chat height options."
+        title = "chatting.config.custom-chat-height", category = "chatting.config.category.chat-window",
+        description = "chatting.config.custom-chat-height.description"
     )
     var customChatHeight = false
         get() = modEnabled && field
 
     @Slider(
-        title = "Focused Height (px)", category = "Chat Window",
-        description = "The height of the chat window while chat is open, before the chat scale option is applied.",
+        title = "chatting.config.focused-chat-height", category = "chatting.config.category.chat-window",
+        description = "chatting.config.focused-chat-height.description",
         min = 20f, max = 2160f, step = 1f
     )
     var focusedChatHeight = 180
         get() = field.coerceIn(20, 2160)
 
     @Slider(
-        title = "Unfocused Height (px)", category = "Chat Window",
-        description = "The height of the chat window while chat is closed, before the chat scale option is applied.",
+        title = "chatting.config.unfocused-chat-height", category = "chatting.config.category.chat-window",
+        description = "chatting.config.unfocused-chat-height.description",
         min = 20f, max = 2160f, step = 1f
     )
     var unfocusedChatHeight = 90
         get() = field.coerceIn(20, 2160)
 
     @Color(
-        title = "Input Box Background Color & Opacity", category = "Input Box",
-        description = "Set the opacity with the color picker's alpha slider. The highest opacity is the same as vanilla's input box."
+        title = "chatting.config.input-background-color", category = "chatting.config.category.input-box",
+        description = "chatting.config.input-background-color.description"
     )
     var inputBackgroundColor = PolyColor.rgba(0, 0, 0, 255)
 
     @Switch(
-        title = "Rounded Input Box Corners", category = "Input Box",
-        description = "Round the corners of the chat input box."
+        title = "chatting.config.rounded-input-corners", category = "chatting.config.category.input-box",
+        description = "chatting.config.rounded-input-corners.description"
     )
     var roundedInputCorners = false
         get() = modEnabled && field
 
     @Slider(
-        title = "Corner Radius", category = "Input Box",
-        description = "Radius of the rounded input box corners, in GUI pixels.",
+        title = "chatting.config.input-corner-radius", category = "chatting.config.category.input-box",
+        description = "chatting.config.input-corner-radius.description",
         min = 1f, max = 6f, step = 1f
     )
     var inputCornerRadius = 4f
 
     @Switch(
-        title = "Chat Peek", category = "Chat Peek",
-        description = "Allows you to view / scroll chat while moving around."
+        title = "chatting.config.chat-peek", category = "chatting.config.category.chat-peek",
+        description = "chatting.config.chat-peek.description"
     )
     var chatPeek = true
         get() = modEnabled && field
 
     @Switch(
-        title = "Chat Peek Scrolling", category = "Chat Peek",
+        title = "chatting.config.peek-scrolling", category = "chatting.config.category.chat-peek",
     )
     var peekScrolling = true
 
     @Keybind(
-        title = "Peek KeyBind", category = "Chat Peek"
+        title = "chatting.config.chat-peek-bind", category = "chatting.config.category.chat-peek"
     )
     var chatPeekBind = KeybindHelper.builder().action(this::runPeek).register()
 
     @RadioButton(
-        title = "Peek Mode", category = "Chat Peek",
-        options = ["Held", "Toggle"],
+        title = "chatting.config.peek-mode", category = "chatting.config.category.chat-peek",
+        options = ["chatting.config.peek-mode.option.held", "chatting.config.peek-mode.option.toggle"],
     )
     var peekMode = 0
 
     @Switch(
-        title = "Smooth Chat Messages",
-        category = "Animations", subcategory = "Messages",
-        description = "Smoothly animate chat messages when they appear."
+        title = "chatting.config.smooth-chat",
+        category = "chatting.config.category.animations", subcategory = "chatting.config.subcategory.messages",
+        description = "chatting.config.smooth-chat.description"
     )
     var smoothChat = true
         get() = modEnabled && field
 
     @Slider(
-        title = "Message Animation Duration (ms)",
-        category = "Animations", subcategory = "Messages",
+        title = "chatting.config.smooth-chat-ms",
+        category = "chatting.config.category.animations", subcategory = "chatting.config.subcategory.messages",
         min = 0f, max = 1000f, step = 50f,
-        description = "How long the chat message animation lasts, in milliseconds (0 = instant, 1000 = slowest)."
+        description = "chatting.config.smooth-chat-ms.description"
     )
     var smoothChatMs = 500f
 
     @Switch(
-        title = "Smooth Chat Scrolling",
-        category = "Animations", subcategory = "Scrolling",
-        description = "Smoothly animate scrolling when scrolling through the chat."
+        title = "chatting.config.smooth-scrolling",
+        category = "chatting.config.category.animations", subcategory = "chatting.config.subcategory.scrolling",
+        description = "chatting.config.smooth-scrolling.description"
     )
     var smoothScrolling = true
         get() = modEnabled && field
 
     @Slider(
-        title = "Scrolling Animation Duration (ms)",
-        category = "Animations", subcategory = "Scrolling",
+        title = "chatting.config.smooth-scrolling-ms",
+        category = "chatting.config.category.animations", subcategory = "chatting.config.subcategory.scrolling",
         min = 0f, max = 1000f, step = 50f,
-        description = "How long the scrolling animation lasts, in milliseconds (0 = instant, 1000 = slowest)."
+        description = "chatting.config.smooth-scrolling-ms.description"
     )
     var smoothScrollingMs = 150f
 
     @Switch(
-        title = "Remove Scroll Bar",
-        category = "Animations", subcategory = "Scrolling",
-        description = "Removes the vanilla scroll bar from the chat."
+        title = "chatting.config.remove-scroll-bar",
+        category = "chatting.config.category.animations", subcategory = "chatting.config.subcategory.scrolling",
+        description = "chatting.config.remove-scroll-bar.description"
     )
     var removeScrollBar = true
         get() = modEnabled && field
 
     @Color(
-        title = "Button Icon Color", category = "Buttons",
-        description = "The color of the chat button icons."
+        title = "chatting.config.chat-button-color", category = "chatting.config.category.buttons",
+        description = "chatting.config.chat-button-color.description"
     )
     var chatButtonColor = PolyColor.rgba(255, 255, 255, 255)
 
     @Color(
-        title = "Button Icon Hovered Color", category = "Buttons",
-        description = "The color of the chat button icons when hovered."
+        title = "chatting.config.chat-button-hovered-color", category = "chatting.config.category.buttons",
+        description = "chatting.config.chat-button-hovered-color.description"
     )
     var chatButtonHoveredColor = PolyColor.rgba(255, 255, 160, 255)
 
     @Color(
-        title = "Button Background Color", category = "Buttons",
-        description = "The color of the chat button background."
+        title = "chatting.config.chat-button-background-color", category = "chatting.config.category.buttons",
+        description = "chatting.config.chat-button-background-color.description"
     )
     var chatButtonBackgroundColor = PolyColor.rgba(0, 0, 0, 128)
 
     @Color(
-        title = "Button Hovered Background Color", category = "Buttons",
-        description = "The color of the chat button background when hovered."
+        title = "chatting.config.chat-button-hovered-background-color", category = "chatting.config.category.buttons",
+        description = "chatting.config.chat-button-hovered-background-color.description"
     )
     var chatButtonHoveredBackgroundColor = PolyColor.rgba(255, 255, 255, 128)
 
     @Switch(
-        title = "Button Shadow", category = "Buttons",
-        description = "Enable shadow for message buttons."
+        title = "chatting.config.button-shadow", category = "chatting.config.category.buttons",
+        description = "chatting.config.button-shadow.description"
     )
     var buttonShadow = true
 
     @Switch(
-        title = "Extend Chat Background", category = "Buttons",
-        description = "Extends the chat background if buttons are enabled."
+        title = "chatting.config.extend-bg", category = "chatting.config.category.buttons",
+        description = "chatting.config.extend-bg.description"
     )
     var extendBG = true
 
     @Switch(
-        title = "Chat Copying Button", category = "Buttons",
-        description = "Enable copying chat messages via a button."
+        title = "chatting.config.chat-copy", category = "chatting.config.category.buttons",
+        description = "chatting.config.chat-copy.description"
     )
     var chatCopy = true
         get() = modEnabled && field
 
     @Switch(
-        title = "Right Click to Copy Chat Message", category = "Buttons",
-        description = "Enable right clicking on a chat message to copy it."
+        title = "chatting.config.right-click-copy", category = "chatting.config.category.buttons",
+        description = "chatting.config.right-click-copy.description"
     )
     var rightClickCopy = false
         get() = modEnabled && field
 
     @Switch(
-        title = "Copy Only While Holding Ctrl", category = "Buttons",
-        description = "Only allow right clicking on a chat message to copy it when holding Ctrl (Cmd on macOS)."
+        title = "chatting.config.right-click-copy-ctrl", category = "chatting.config.category.buttons",
+        description = "chatting.config.right-click-copy-ctrl.description"
     )
     var rightClickCopyCtrl = true
 
     @Switch(
-        title = "Delete Chat Message Button", category = "Buttons",
-        description = "Enable deleting individual chat messages via a button."
+        title = "chatting.config.chat-delete", category = "chatting.config.category.buttons",
+        description = "chatting.config.chat-delete.description"
     )
     var chatDelete = true
         get() = modEnabled && field
 
     @Switch(
-        title = "Delete Chat History Button", category = "Buttons",
-        description = "Enable deleting chat history via a button."
+        title = "chatting.config.chat-delete-history", category = "chatting.config.category.buttons",
+        description = "chatting.config.chat-delete-history.description"
     )
     var chatDeleteHistory = true
         get() = modEnabled && field
 
     @Switch(
-        title = "Chat Screenshot Button", category = "Buttons",
-        description = "Enable taking a screenshot of the chat via a button."
+        title = "chatting.config.chat-screenshot", category = "chatting.config.category.buttons",
+        description = "chatting.config.chat-screenshot.description"
     )
     var chatScreenshot = true
         get() = modEnabled && field
 
     @Switch(
-        title = "Chat Searching", category = "Buttons",
-        description = "Enable searching through chat messages."
+        title = "chatting.config.chat-search", category = "chatting.config.category.buttons",
+        description = "chatting.config.chat-search.description"
     )
     var chatSearch = true
         get() = modEnabled && field
 
     @Switch(
-        title = "Show Chat Heads", category = "Chat Heads",
-        description = "Show the chat heads of players in chat.",
+        title = "chatting.config.show-chat-heads", category = "chatting.config.category.chat-heads",
+        description = "chatting.config.show-chat-heads.description",
     )
     var showChatHeads = true
         get() = modEnabled && field
 
     @Switch(
-        title = "Show 3D Heads", category = "Chat Heads",
-        description = "Show the hat layer in 3D.",
+        title = "chatting.config.improved-heads", category = "chatting.config.category.chat-heads",
+        description = "chatting.config.improved-heads.description",
     )
     var improvedHeads = true
 
     @Dropdown(
-        title = "Chat Head Shadow", category = "Chat Heads", options = ["Off", "Detailed", "Simple"],
-        description = "Draw a shadow behind the chat head. Detailed is a darker copy of the head, Simple is one solid color.",
+        title = "chatting.config.chat-head-shadow", category = "chatting.config.category.chat-heads", options = ["chatting.config.chat-head-shadow.option.off", "chatting.config.chat-head-shadow.option.detailed", "chatting.config.chat-head-shadow.option.simple"],
+        description = "chatting.config.chat-head-shadow.description",
     )
     var chatHeadShadow = 0
 
     @Switch(
-        title = "Center Chat Heads", category = "Chat Heads",
-        description = "Vertically center the chat head with the message instead of offsetting it upwards.",
+        title = "chatting.config.center-chat-heads", category = "chatting.config.category.chat-heads",
+        description = "chatting.config.center-chat-heads.description",
     )
     var centerChatHeads = false
 
     @Switch(
-        title = "Line Up All Messages", category = "Chat Heads",
-        description = "Leave room for a chat head on every message, even ones not sent by a player.",
+        title = "chatting.config.offset-non-player-messages", category = "chatting.config.category.chat-heads",
+        description = "chatting.config.offset-non-player-messages.description",
     )
     var offsetNonPlayerMessages = false
 
     @Switch(
-        title = "Hide Chat Head on Consecutive Messages", category = "Chat Heads",
-        description = "Hide the chat head if the previous message was from the same player.",
+        title = "chatting.config.hide-chat-head-on-consecutive-messages", category = "chatting.config.category.chat-heads",
+        description = "chatting.config.hide-chat-head-on-consecutive-messages.description",
     )
     var hideChatHeadOnConsecutiveMessages = true
 
     @Dropdown(
-        title = "Screenshot Mode", category = "Screenshotting", options = ["Save To System", "Add To Clipboard", "Both"],
-        description = "What to do when taking a screenshot."
+        title = "chatting.config.copy-mode", category = "chatting.config.category.screenshotting", options = ["chatting.config.copy-mode.option.save-to-system", "chatting.config.copy-mode.option.add-to-clipboard", "chatting.config.copy-mode.option.both"],
+        description = "chatting.config.copy-mode.description"
     )
     var copyMode = 2
 
     @Switch(
-        title = "Add Border", category = "Screenshotting",
-        description = "Adds a 1px black border around the text when neither a shadow nor a background is included."
+        title = "chatting.config.screenshot-border", category = "chatting.config.category.screenshotting",
+        description = "chatting.config.screenshot-border.description"
     )
     var screenshotBorder = true
 
     @Switch(
-        title = "Force Shadow", category = "Screenshotting",
-        description = "Adds the vanilla text shadow to screenshots even if it is disabled in General."
+        title = "chatting.config.screenshot-force-shadow", category = "chatting.config.category.screenshotting",
+        description = "chatting.config.screenshot-force-shadow.description"
     )
     var screenshotForceShadow = false
 
     @Switch(
-        title = "Include Background", category = "Screenshotting",
-        description = "Includes the chat background in the screenshot."
+        title = "chatting.config.screenshot-background", category = "chatting.config.category.screenshotting",
+        description = "chatting.config.screenshot-background.description"
     )
     var screenshotBackground = false
 
     @Switch(
-        title = "Chat Tabs", category = "Tabs",
-        description = "Allow filtering chat messages by a tab."
+        title = "chatting.config.chat-tabs", category = "chatting.config.category.tabs",
+        description = "chatting.config.chat-tabs.description"
     )
     var chatTabs = true
         get() {
@@ -428,13 +428,13 @@ object ChattingConfig : Config(
         }
 
     @Checkbox(
-        title = "Enable Tabs Only on Hypixel", category = "Tabs",
-        description = "Only enable chat tabs on Hypixel"
+        title = "chatting.config.hypixel-only-chat-tabs", category = "chatting.config.category.tabs",
+        description = "chatting.config.hypixel-only-chat-tabs.description"
     )
     var hypixelOnlyChatTabs = true
 
     @Switch(
-        title = "Chat Shortcuts", category = "Shortcuts"
+        title = "chatting.config.chat-shortcuts", category = "chatting.config.category.shortcuts"
     )
     var chatShortcuts = false
         get() {
@@ -443,14 +443,14 @@ object ChattingConfig : Config(
         }
 
     @Checkbox(
-        title = "Enable Shortcuts Only on Hypixel", category = "Shortcuts"
+        title = "chatting.config.hypixel-only-chat-shortcuts", category = "chatting.config.category.shortcuts"
     )
     var hypixelOnlyChatShortcuts = true
 
     @Button(
-        title = "Edit Chat Shortcuts", category = "Shortcuts",
-        description = "Create, edit, and delete chat shortcut aliases.",
-        text = "Edit"
+        title = "chatting.config.open-chat-shortcuts-screen", category = "chatting.config.category.shortcuts",
+        description = "chatting.config.open-chat-shortcuts-screen.description",
+        text = "chatting.config.open-chat-shortcuts-screen.text"
     )
     fun openChatShortcutsScreen() {
         Platform.screen().display(ChatShortcutManagerScreen())
