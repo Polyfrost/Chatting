@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- HUDs can be moved in front of or behind the chat window from the HUD editor, with a OneConfig version that supports ordering HUDs
+- HUDs can be moved in front of or behind the chat window from the HUD editor, with a OneConfig version that supports ordering HUDs. Chat still covers them while the chat screen is open
 
 ### Changed
 
