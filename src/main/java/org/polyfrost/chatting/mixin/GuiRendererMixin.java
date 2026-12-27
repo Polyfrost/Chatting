@@ -166,33 +166,40 @@ public class GuiRendererMixin implements GuiRendererInterface {
     //? if >=26.2 {
     @Override
     public void chatting$render(GpuBufferSlice gpuBufferSlice, RenderTarget renderTarget) {
-        this.prepare();
-        // upload() grows the shared auto-storage index buffers for every draw it stages, so drawing needs no further resize
-        this.vertexBuffer.upload();
-        this.chatting$draw(renderTarget);
-        this.vertexBuffer.endDraw();
-        this.vertexBuffer.endFrame();
+        try {
+            this.prepare();
+            // upload() grows the shared auto-storage index buffers for every draw it stages, so drawing needs no further resize
+            this.vertexBuffer.upload();
+            this.chatting$draw(renderTarget);
+        } finally {
+            // the game's next frame uses the same buffers
+            this.vertexBuffer.endDraw();
+            this.vertexBuffer.endFrame();
 
-        this.draws.clear();
-        this.renderState.reset();
-        this.firstDrawIndexAfterBlur = Integer.MAX_VALUE;
-        this.clearUnusedOversizedItemRenderers();
+            this.draws.clear();
+            this.renderState.reset();
+            this.firstDrawIndexAfterBlur = Integer.MAX_VALUE;
+            this.clearUnusedOversizedItemRenderers();
+        }
     }
     //?} else {
     /*@Override
     public void chatting$render(GpuBufferSlice gpuBufferSlice, RenderTarget renderTarget) {
-        this.prepare();
-        this.chatting$draw(gpuBufferSlice, renderTarget);
+        try {
+            this.prepare();
+            this.chatting$draw(gpuBufferSlice, renderTarget);
+        } finally {
+            // the game's next frame uses the same buffers
+            for (MappableRingBuffer mappableringbuffer : this.vertexBuffers.values()) {
+                mappableringbuffer.rotate();
+            }
 
-        for (MappableRingBuffer mappableringbuffer : this.vertexBuffers.values()) {
-            mappableringbuffer.rotate();
+            this.draws.clear();
+            this.meshesToDraw.clear();
+            this.renderState.reset();
+            this.firstDrawIndexAfterBlur = Integer.MAX_VALUE;
+            this.clearUnusedOversizedItemRenderers();
         }
-
-        this.draws.clear();
-        this.meshesToDraw.clear();
-        this.renderState.reset();
-        this.firstDrawIndexAfterBlur = Integer.MAX_VALUE;
-        this.clearUnusedOversizedItemRenderers();
     }
     *///?}
 }

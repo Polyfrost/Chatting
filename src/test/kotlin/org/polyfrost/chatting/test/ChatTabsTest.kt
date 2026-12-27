@@ -7,8 +7,13 @@ import com.google.gson.JsonPrimitive
 import net.minecraft.network.chat.Component
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
 import org.polyfrost.chatting.chat.ChatTab
 import org.polyfrost.chatting.chat.ChatTabs
+import java.nio.file.Path
+import kotlin.io.path.listDirectoryEntries
+import kotlin.io.path.readText
+import kotlin.io.path.writeText
 //? if = 1.8.9
 //import net.minecraft.text.LiteralText
 
@@ -186,5 +191,39 @@ class ChatTabsTest {
         val onlyIgnoreRegex = savedTab("""{"enabled": true, "name": "B", "unformatted": true, "ignore_regex": ["a.*"]}""")
         Assertions.assertFalse(onlyIgnoreRegex.shows("abc"))
         Assertions.assertTrue(onlyIgnoreRegex.shows("xyz"))
+    }
+
+    @Test
+    fun `unreadable tabs are backed up before the defaults replace them`(@TempDir dir: Path) {
+        val file = dir.resolve("chattabs.json")
+        // the second one must not replace the first backup
+        for (broken in listOf("""{"tabs": [{"name": "MINE",}""", """{"tabs": [{"name": "OTHER",}""")) {
+            file.writeText(broken)
+            ChatTabs.handleFile(file)
+            Assertions.assertEquals(ChatTabs.defaultTabs().map { it.name }, ChatTabs.tabs.map { it.name })
+            Assertions.assertNotEquals(broken, file.readText())
+            Assertions.assertTrue(dir.listDirectoryEntries().any { it != file && it.readText() == broken }, broken)
+        }
+        Assertions.assertEquals(3, dir.listDirectoryEntries().size)
+    }
+
+    @Test
+    fun `old tabs that can't be read are backed up unchanged`(@TempDir dir: Path) {
+        val file = dir.resolve("chattabs.json")
+        val old = """{"version": 5, "tabs": [{"name": "MINE", "starts": ["From "], "regex": ["mine"], "color": "red"}]}"""
+        file.writeText(old)
+        ChatTabs.handleFile(file)
+        Assertions.assertEquals(old, dir.resolve("chattabs.broken-1.json").readText())
+    }
+
+    @Test
+    fun `old tabs in a read-only file are still used`(@TempDir dir: Path) {
+        val file = dir.resolve("chattabs.json")
+        file.writeText("""{"version": 6, "tabs": [{"enabled": true, "name": "MINE", "contains": ["mine"]}]}""")
+        file.toFile().setReadOnly()
+        ChatTabs.tabs.clear()
+        ChatTabs.handleFile(file)
+        Assertions.assertEquals(listOf("MINE"), ChatTabs.tabs.map { it.name })
+        Assertions.assertEquals(listOf(file), dir.listDirectoryEntries())
     }
 }
