@@ -3,6 +3,7 @@ package org.polyfrost.chatting.chat
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.components.ChatComponent
 import org.polyfrost.chatting.config.ChattingConfig
+import kotlin.math.ceil
 
 object ChatDimensions {
 
@@ -11,6 +12,9 @@ object ChatDimensions {
         if (ChattingConfig.customChatWidth) return ChattingConfig.chatWidth
         return ChatComponent.getWidth(Minecraft.getInstance().options.chatWidth().get())
     }
+
+    internal fun scaledWidth(width: Int, padding: Int, scale: Float): Float =
+        if (scale > 0f) (ceil(width / scale) + padding) * scale else width.toFloat()
 
     @JvmStatic
     fun height(focused: Boolean): Int {

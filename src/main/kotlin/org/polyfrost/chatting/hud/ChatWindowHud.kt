@@ -13,7 +13,6 @@ import org.polyfrost.oneconfig.api.hud.v1.Section
 import org.polyfrost.chatting.Chatting
 import org.polyfrost.chatting.chat.ChatDimensions
 import org.polyfrost.chatting.config.ChattingConfig
-import kotlin.math.ceil
 
 class ChatWindowHud : LegacyHud(
     id = "chat_window.json",
@@ -102,11 +101,10 @@ class ChatWindowHud : LegacyHud(
 
         private fun chatWidth(): Float {
             val scale = chatScaleOption()
-            val maxWidth = ceil(ChatDimensions.width() / scale)
             //? if > 1.8.9 {
-            val configuredWidth = (maxWidth + 12) * scale
+            val configuredWidth = ChatDimensions.scaledWidth(ChatDimensions.width(), 12, scale)
             //?} else {
-            /*val configuredWidth = (maxWidth + 4) * scale + 2
+            /*val configuredWidth = ChatDimensions.scaledWidth(ChatDimensions.width(), 4, scale) + 2
             *///?}
             return capToAvailableSpace(configuredWidth, mc().window.guiScaledWidth)
         }
