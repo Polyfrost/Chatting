@@ -177,6 +177,9 @@ object ChatHeads {
     // holds the player, or the player count when nobody matched; weakKeys also compares keys by identity
     private val detected: MutableMap<Component, Any> = MapMaker().weakKeys().makeMap()
 
+    // a refresh looks at every tab name for each message; the server sends a new component when a name changes
+    private val displayNames: MutableMap<Component, String> = MapMaker().weakKeys().makeMap()
+
     fun detect(message: Component): PlayerInfo? {
         if (!ChattingConfig.showChatHeads) return null
         val cached = detected[message]
@@ -199,7 +202,7 @@ object ChatHeads {
         }
 
         for (player in connection.onlinePlayers) {
-            val displayName = player.tabListDisplayName?.string ?: continue
+            val displayName = player.tabListDisplayName?.let { displayNames.getOrPut(it) { it.string } } ?: continue
             if (words.any { it == displayName }) return player
         }
         return null
