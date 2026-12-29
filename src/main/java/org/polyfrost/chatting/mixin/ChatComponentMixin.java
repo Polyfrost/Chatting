@@ -64,8 +64,11 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.platform.Window;
 import net.minecraft.client.gui.GuiElement;
 import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.render.platform.GLX;
 import com.mojang.blaze3d.platform.GlStateManager;
+import kotlin.ranges.IntRange;
 import org.lwjgl.input.Mouse;
+import org.polyfrost.chatting.chat.ChatWindowCache;
 import org.spongepowered.asm.mixin.injection.Constant;
 *///?}
 
@@ -507,9 +510,25 @@ public class ChatComponentMixin implements ChatComponentHook {
     }
     *///?} elif = 1.8.9 {
     /*@WrapMethod(method = "render")
-    private void chatting$inline$chatWindow(int ticks, Operation<Void> original) {
+    private void chatting$chatWindow(int ticks, Operation<Void> original) {
         ChatScrolling.INSTANCE.step(chatScrollbarPos);
+        Window window = minecraft.getWindow();
+        IntRange highlighted = chatting$findHighlightedLines(window);
+        chatting$firstHighlighted = highlighted.getFirst();
+        chatting$lastHighlighted = highlighted.getLast();
+        if (chatting$canCache(ticks)) {
+            chatting$drawCached(ticks, window, original);
+            return;
+        }
         GlStateManager.pushMatrix();
+        chatting$poseWindow();
+        original.call(ticks);
+        chatting$restorePreview();
+        GlStateManager.popMatrix();
+    }
+
+    @Unique
+    private void chatting$poseWindow() {
         // vanilla draws chat 28px above the bottom edge, lift it to modern's 40
         if (ChattingConfig.INSTANCE.getModEnabled()) GlStateManager.translatef(0.0F, -12.0F, 0.0F);
         if (ChatWindowHud.isActive()) {
@@ -522,8 +541,70 @@ public class ChatComponentMixin implements ChatComponentHook {
             GlStateManager.translatef(-ChatWindowHud.anchorLeft(), -ChatWindowHud.anchorTop(), 0.0F);
             GlStateManager.translatef(0.0F, guiY, 0.0F);
         }
-        original.call(ticks);
-        chatting$restorePreview();
+    }
+
+    @Unique
+    private boolean chatting$canCache(int ticks) {
+        if (!ChattingConfig.INSTANCE.getModEnabled() || !GLX.useFbo() || minecraft.options.anaglyph || ChatWindowHud.isEditing()) return false;
+        boolean focused = ((ChatComponent) (Object) this).isChatFocused();
+        if (ChatWindowHud.shouldHideForVisibility(focused)) return false;
+        int newest = ChatScrolling.INSTANCE.pos();
+        if (newest >= trimmedMessages.size()) return false;
+        if (focused || !ChattingConfig.INSTANCE.getFade()) return true;
+        return ticks - trimmedMessages.get(newest).getTimeOfCreation() + chatting$fadeOffset() < 200;
+    }
+
+    @Unique
+    private int[] chatting$windowState(int ticks, Window window) {
+        ChattingConfig config = ChattingConfig.INSTANCE;
+        boolean moved = ChatWindowHud.isActive();
+        return new int[]{
+            ticks,
+            ChatScrolling.INSTANCE.pos(),
+            chatScrollbarPos,
+            hasNewMessagesSinceScroll ? 1 : 0,
+            ((ChatComponent) (Object) this).isChatFocused() ? 1 : 0,
+            minecraft.screen instanceof ChatScreen ? 1 : 0,
+            SmoothChat.INSTANCE.stillAnimating() ? 1 : 0,
+            chatting$firstHighlighted,
+            chatting$lastHighlighted,
+            config.getChatBackgroundColor().getArgb(),
+            config.getUnfocusedChatBackgroundColor().getArgb(),
+            config.getHoveredChatBackgroundColor().getArgb(),
+            config.getOwnMessageColor().getArgb(),
+            config.getOwnMessageTextColor().getArgb(),
+            minecraft.width,
+            minecraft.height,
+            window.getGuiScale(),
+            moved ? 1 : 0,
+            moved ? Float.floatToIntBits(ChatWindowHud.chatTranslateX()) : 0,
+            moved ? Float.floatToIntBits(ChatWindowHud.chatTranslateY()) : 0,
+            moved ? Float.floatToIntBits(ChatWindowHud.chatScale()) : 0,
+        };
+    }
+
+    @Unique
+    private void chatting$drawCached(int ticks, Window window, Operation<Void> original) {
+        ChatComponent self = (ChatComponent) (Object) this;
+        int[] state = chatting$windowState(ticks, window);
+        int from = ChatScrolling.INSTANCE.pos();
+        List<GuiMessage> lines = trimmedMessages.subList(from, Math.min(from + self.getLinesPerPage(), trimmedMessages.size()));
+        if (!ChatWindowCache.isCurrent(state, lines)) {
+            ChatWindowCache.capture(state, lines, () -> {
+                chatting$poseWindow();
+                original.call(ticks);
+            });
+        }
+        GlStateManager.pushMatrix();
+        float slide = SmoothChat.INSTANCE.translateY(hasNewMessagesSinceScroll);
+        if (slide != 0f) GlStateManager.translatef(0.0F, ChatWindowHud.isActive() ? slide * ChatWindowHud.chatScale() : slide, 0.0F);
+        ChatWindowCache.draw();
+        if (ChatWindowCache.hasLiveLines()) {
+            chatting$poseWindow();
+            GlStateManager.translatef(2.0F, 20.0F, 0.0F);
+            GlStateManager.scalef(self.getScale(), self.getScale(), 1.0F);
+            ChatWindowCache.drawLiveLines();
+        }
         GlStateManager.popMatrix();
     }
 
@@ -540,7 +621,7 @@ public class ChatComponentMixin implements ChatComponentHook {
 
     @Inject(method = "render", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/platform/GlStateManager;pushMatrix()V", ordinal = 0, shift = At.Shift.AFTER))
     private void chatting$translateNewMessage(int ticks, CallbackInfo ci) {
-        if (chatting$previewing) return;
+        if (chatting$previewing || ChatWindowCache.capturing) return;
         GlStateManager.translatef(0f, SmoothChat.INSTANCE.translateY(hasNewMessagesSinceScroll), 0f);
     }
 
@@ -735,18 +816,39 @@ public class ChatComponentMixin implements ChatComponentHook {
     }
 
     @Unique
+    private int chatting$firstHighlighted;
+
+    @Unique
+    private int chatting$lastHighlighted;
+
+    @Unique
     private boolean chatting$highlighted(int bottom) {
-        Window window = minecraft.getWindow();
+        int line = -bottom / 9 + ChatHover.scrollPos();
+        return line >= chatting$firstHighlighted && line <= chatting$lastHighlighted;
+    }
+
+    @Unique
+    private IntRange chatting$findHighlightedLines(Window window) {
+        if (!(minecraft.screen instanceof ChatScreen)) return IntRange.Companion.getEMPTY();
         int screenX = Mouse.getX() * window.getGuiScaledWidth() / minecraft.width;
         int screenY = window.getGuiScaledHeight() - Mouse.getY() * window.getGuiScaledHeight() / minecraft.height - 1;
         // truncated to match the buttons
         int mouseX = (int) ChatWindowHud.mapMouseX(screenX);
         int mouseY = (int) ChatWindowHud.mapMouseY(screenY);
-        return ChatHover.highlighted((ChatComponent) (Object) this, mouseX, mouseY, -bottom / 9 + ChatHover.scrollPos());
+        return ChatHover.highlightedLines((ChatComponent) (Object) this, mouseX, mouseY);
     }
 
     @WrapOperation(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Font;drawWithShadow(Ljava/lang/String;FFI)I"))
     private int chatting$renderLine(Font font, String text, float x, float y, int color, Operation<Integer> original, @Local GuiMessage line) {
+        if (ChatWindowCache.isLive(line, text)) {
+            ChatWindowCache.addLive(() -> chatting$drawLine(font, text, x, y, color, original, line));
+            return 0;
+        }
+        return chatting$drawLine(font, text, x, y, color, original, line);
+    }
+
+    @Unique
+    private int chatting$drawLine(Font font, String text, float x, float y, int color, Operation<Integer> original, GuiMessage line) {
         color = SmoothChat.INSTANCE.fadeColor(line, color);
         if (line.chatting$isOwn()) color = OwnMessages.textColor(color);
         float dx = chatting$drawHead(line, x, y, color >>> 24);

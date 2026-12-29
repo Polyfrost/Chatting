@@ -32,17 +32,21 @@ object ChatHover {
     }
 
     @JvmStatic
-    fun highlighted(chat: ChatComponent, mouseX: Double, mouseY: Double, line: Int): Boolean {
-        if (!ChattingConfig.hoverHighlight) return false
+    fun highlighted(chat: ChatComponent, mouseX: Double, mouseY: Double, line: Int): Boolean =
+        line in highlightedLines(chat, mouseX, mouseY)
+
+    @JvmStatic
+    fun highlightedLines(chat: ChatComponent, mouseX: Double, mouseY: Double): IntRange {
+        if (!ChattingConfig.hoverHighlight) return IntRange.EMPTY
         val hovered = hoveredLine(chat, mouseX, mouseY)
-        if (hovered < 0) return false
+        if (hovered < 0) return IntRange.EMPTY
         // ctrl click on copy acts on a single line
         //~ if =1.8.9 'chat.scale.toFloat()' -> 'chat.scale'
         val scale = chat.scale.toFloat()
         val copyX = (stripStart(chat) * scale).toInt()
         val overCopy = ChattingConfig.chatCopy && mouseX >= copyX && mouseX <= copyX + (ChatButtons.BUTTON_WIDTH * scale).toInt()
-        if (overCopy && ctrlHeld()) return line == hovered
-        return line >= entryBottom(chat, hovered) && line <= entryTop(chat, hovered)
+        if (overCopy && ctrlHeld()) return hovered..hovered
+        return entryBottom(chat, hovered)..entryTop(chat, hovered)
     }
 
     @JvmStatic

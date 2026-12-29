@@ -35,6 +35,15 @@ object SmoothChat {
         if (animating) newLines.add(line)
     }
 
+    //? if = 1.8.9 {
+    /*fun isNew(line: FormattedCharSequence): Boolean = animating && newLines.contains(line)
+
+    fun stillAnimating(): Boolean {
+        percent()
+        return animating
+    }
+    *///?}
+
     private fun percent(): Float {
         if (!animating) return 1f
         if (durationMs <= 0f) {
