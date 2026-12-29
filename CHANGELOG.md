@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed chat tabs being lost when their file can't be read, the old file is now kept as a backup
 - Fixed a failed chat screenshot crashing the game on 1.21.1 and newer
 - Fixed chat shortcuts being lost when their file can't be read, the old file is now kept as a backup
+- Fixed pressing Enter in an empty chat box sending the bare command of the selected tab, such as `/pc`, on 1.21.1 and newer
 
 ## [3.2.11] - 2026-12-25
 
