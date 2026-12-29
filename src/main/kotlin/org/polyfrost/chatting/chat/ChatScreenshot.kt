@@ -356,12 +356,12 @@ object ChatScreenshot {
         }
     }
 
-    private fun copyToClipboard(image: BufferedImage?, copy: Int): Boolean = when {
-        copy != lastCopy -> true // already replaced by something newer
+    private fun copyToClipboard(image: BufferedImage?, copy: Int): Boolean {
+        // something newer may already have replaced this one
+        val copyImage = { copy != lastCopy || ClipboardHelper.setImage(image) }
+        if (!DesktopHelper.isMac) return copyImage()
         // AppKit wants its clipboard used on the main thread, which is the render thread
-        DesktopHelper.isMac -> CompletableFuture.supplyAsync({ ClipboardHelper.setImage(image) }, Minecraft.getInstance())
-            .orTimeout(5, TimeUnit.SECONDS).join()
-        else -> ClipboardHelper.setImage(image)
+        return CompletableFuture.supplyAsync(copyImage, Minecraft.getInstance()).orTimeout(5, TimeUnit.SECONDS).join()
     }
 
     //? if > 1.8.9 {
