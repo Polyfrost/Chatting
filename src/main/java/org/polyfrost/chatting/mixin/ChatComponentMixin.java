@@ -391,17 +391,18 @@ public class ChatComponentMixin implements ChatComponentHook {
     }
 
     //~ if =1.8.9 'refreshTrimmedMessages' -> 'rescaleChat'
-    @Inject(method = "refreshTrimmedMessages", at = @At("HEAD"))
-    private void chatting$beginRefresh(CallbackInfo ci) {
+    @WrapMethod(method = "refreshTrimmedMessages")
+    private void chatting$trackRefresh(Operation<Void> original) {
         chatting$refreshing = true;
-    }
-
-    //~ if =1.8.9 'refreshTrimmedMessages' -> 'rescaleChat'
-    @Inject(method = "refreshTrimmedMessages", at = @At("RETURN"))
-    private void chatting$endRefresh(CallbackInfo ci) {
-        chatting$refreshing = false;
-        //? if = 1.8.9
-        //chatting$refreshedMessage = null;
+        ChatHeads.INSTANCE.beginRefresh();
+        try {
+            original.call();
+        } finally {
+            ChatHeads.INSTANCE.endRefresh();
+            chatting$refreshing = false;
+            //? if = 1.8.9
+            //chatting$refreshedMessage = null;
+        }
     }
 
     //? if = 1.8.9 {

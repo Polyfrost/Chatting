@@ -177,8 +177,35 @@ object ChatHeads {
     // holds the player, or the player count when nobody matched; weakKeys also compares keys by identity
     private val detected: MutableMap<Component, Any> = MapMaker().weakKeys().makeMap()
 
-    // a refresh looks at every tab name for each message; the server sends a new component when a name changes
-    private val displayNames: MutableMap<Component, String> = MapMaker().weakKeys().makeMap()
+    // set while the chat is wrapped again, so the tab list is read once for all of its messages
+    private var refreshPlayers: Players? = null
+
+    fun beginRefresh() {
+        refreshPlayers = mc.connection?.let(::Players)
+    }
+
+    fun endRefresh() {
+        refreshPlayers = null
+    }
+
+    // the first player with a name wins, as in ClientPacketListener#getPlayerInfo
+    private class Players(connection: ClientPacketListener) {
+        val byName = HashMap<String, PlayerInfo>()
+
+        val byDisplayName by lazy(LazyThreadSafetyMode.NONE) {
+            val names = LinkedHashMap<String, PlayerInfo>()
+            for (player in connection.onlinePlayers) {
+                val name = player.tabListDisplayName?.string ?: continue
+                // only whole words are looked up
+                if (name.all { it == '_' || it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' }) names.putIfAbsent(name, player)
+            }
+            names
+        }
+
+        init {
+            for (player in connection.onlinePlayers) byName.putIfAbsent(player.profile.name, player)
+        }
+    }
 
     fun detect(message: Component): PlayerInfo? {
         if (!ChattingConfig.showChatHeads) return null
@@ -187,24 +214,16 @@ object ChatHeads {
         val connection = mc.connection ?: return null
         val playerCount = connection.onlinePlayers.size
         if (cached == playerCount) return null
-        val info = detect(connection, message.string)?.takeUnless { hasServerHeadFor(message, it) }
+        val info = detect(refreshPlayers ?: Players(connection), message.string)?.takeUnless { hasServerHeadFor(message, it) }
         detected[message] = info ?: playerCount
         return info
     }
 
-    private fun detect(connection: ClientPacketListener, message: String): PlayerInfo? {
+    private fun detect(players: Players, message: String): PlayerInfo? {
         val before = message.substringBefore(":")
         val words = SPLIT.split(before).filter { it.isNotEmpty() }
         if (words.isEmpty()) return null
-
-        for (word in words) {
-            connection.getPlayerInfo(word)?.let { return it }
-        }
-
-        for (player in connection.onlinePlayers) {
-            val displayName = player.tabListDisplayName?.let { displayNames.getOrPut(it) { it.string } } ?: continue
-            if (words.any { it == displayName }) return player
-        }
-        return null
+        return words.firstNotNullOfOrNull { players.byName[it] }
+            ?: players.byDisplayName.entries.firstOrNull { it.key in words }?.value
     }
 }
