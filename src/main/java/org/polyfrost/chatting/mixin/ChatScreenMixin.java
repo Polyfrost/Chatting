@@ -244,7 +244,6 @@ public abstract class ChatScreenMixin extends Screen {
             commandSuggestions.setAllowSuggestions(false);
             chatting$searchBox.setFocused(true);
             this.setFocused(chatting$searchBox);
-            ChatSearch.INSTANCE.refresh();
         } else {
             chatting$searchBox.setFocused(false);
             input.setFocused(true);
@@ -264,7 +263,6 @@ public abstract class ChatScreenMixin extends Screen {
         input.setCanLoseFocus(on);
         input.setFocused(!on);
         chatting$searchBox.setFocused(on);
-        if (on) ChatSearch.INSTANCE.refresh();
     }
     *///?}
 

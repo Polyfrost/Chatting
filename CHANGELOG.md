@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Updated to OneConfig 1.13.0
+- Reduced the freeze when taking a chat screenshot
+- Improved the performance of chat tabs and chat search on servers with many players
 
 ### Fixed
 

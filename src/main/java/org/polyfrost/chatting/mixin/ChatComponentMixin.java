@@ -391,17 +391,18 @@ public class ChatComponentMixin implements ChatComponentHook {
     }
 
     //~ if =1.8.9 'refreshTrimmedMessages' -> 'rescaleChat'
-    @Inject(method = "refreshTrimmedMessages", at = @At("HEAD"))
-    private void chatting$beginRefresh(CallbackInfo ci) {
+    @WrapMethod(method = "refreshTrimmedMessages")
+    private void chatting$trackRefresh(Operation<Void> original) {
         chatting$refreshing = true;
-    }
-
-    //~ if =1.8.9 'refreshTrimmedMessages' -> 'rescaleChat'
-    @Inject(method = "refreshTrimmedMessages", at = @At("RETURN"))
-    private void chatting$endRefresh(CallbackInfo ci) {
-        chatting$refreshing = false;
-        //? if = 1.8.9
-        //chatting$refreshedMessage = null;
+        ChatHeads.INSTANCE.beginRefresh();
+        try {
+            original.call();
+        } finally {
+            ChatHeads.INSTANCE.endRefresh();
+            chatting$refreshing = false;
+            //? if = 1.8.9
+            //chatting$refreshedMessage = null;
+        }
     }
 
     //? if = 1.8.9 {
@@ -527,13 +528,14 @@ public class ChatComponentMixin implements ChatComponentHook {
     }
 
     @Inject(method = "render", at = @At("HEAD"), cancellable = true)
-    private void chatting$beginChat(CallbackInfo ci) {
+    private void chatting$beginChat(int ticks, CallbackInfo ci) {
         if (ChatWindowHud.shouldHideForVisibility(((ChatComponent) (Object) this).isChatFocused())) {
             ci.cancel();
             return;
         }
         ChatHeads.INSTANCE.hideRepeated((ChatComponent) (Object) this);
         chatting$installPreview();
+        chatting$bounds = ChattingConfig.INSTANCE.getRoundedChatCorners() ? chatting$roundedBounds(ticks) : null;
     }
 
     @Inject(method = "render", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/platform/GlStateManager;pushMatrix()V", ordinal = 0, shift = At.Shift.AFTER))
@@ -685,18 +687,21 @@ public class ChatComponentMixin implements ChatComponentHook {
 
     // has to wrap outside Argentum, which skips this call while it batches chat text
     @WrapOperation(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/ChatComponent;fill(IIIII)V", ordinal = 0), order = 2000)
-    private void chatting$inline$hoverBackground(int left, int top, int right, int bottom, int vanillaColor, Operation<Void> original, int ticks) {
+    private void chatting$inline$hoverBackground(int left, int top, int right, int bottom, int vanillaColor, Operation<Void> original) {
         right += chatting$buttonBackgroundWidth();
         int color = ChatBackground.tintLine(vanillaColor, -bottom / 9 + ChatHover.scrollPos());
         if (minecraft.screen instanceof ChatScreen && chatting$highlighted(bottom)) {
             color = ChattingConfig.INSTANCE.getHoveredChatBackgroundColor().getArgb();
         }
         int lineIndex = -bottom / 9;
-        int[] bounds = ChattingConfig.INSTANCE.getRoundedChatCorners() ? chatting$roundedBounds(ticks) : null;
+        int[] bounds = chatting$bounds;
         RoundedChat.fill(GuiElement::fill, RoundedChat.scaler(new PoseStack()), left, top, right, bottom, color, bounds != null && lineIndex == bounds[1], bounds != null && lineIndex == bounds[0]);
         // vanilla's fill still runs for other mods, but transparent so only the rounded fill shows
         original.call(left, top, right, bottom, vanillaColor & 0x00FFFFFF);
     }
+
+    @Unique
+    private int @Nullable [] chatting$bounds;
 
     // replicates the render loop's per line visibility gate to find the first and last lines whose background fill will run
     @Unique
