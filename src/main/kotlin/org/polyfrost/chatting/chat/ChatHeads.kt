@@ -190,7 +190,11 @@ object ChatHeads {
 
     // the first player with a name wins, as in ClientPacketListener#getPlayerInfo
     private class Players(connection: ClientPacketListener) {
-        val byName = HashMap<String, PlayerInfo>()
+        val byName by lazy(LazyThreadSafetyMode.NONE) {
+            val names = HashMap<String, PlayerInfo>()
+            for (player in connection.onlinePlayers) names.putIfAbsent(player.profile.name, player)
+            names
+        }
 
         val byDisplayName by lazy(LazyThreadSafetyMode.NONE) {
             val names = LinkedHashMap<String, PlayerInfo>()
@@ -200,10 +204,6 @@ object ChatHeads {
                 if (name.all { it == '_' || it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' }) names.putIfAbsent(name, player)
             }
             names
-        }
-
-        init {
-            for (player in connection.onlinePlayers) byName.putIfAbsent(player.profile.name, player)
         }
     }
 
