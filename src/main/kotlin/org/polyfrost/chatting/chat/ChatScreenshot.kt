@@ -17,10 +17,10 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.concurrent.CompletableFuture
-import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import javax.imageio.ImageIO
+import kotlin.concurrent.thread
 import kotlin.math.max
 //? if > 1.8.9 {
 import com.mojang.blaze3d.platform.NativeImage
@@ -51,7 +51,9 @@ object ChatScreenshot {
     private val LOGGER = LogManager.getLogger("Chatting")
 
     // finishes writing when the game closes, like vanilla does for its screenshots
-    private val FILES = worker("Chatting Screenshot Files").also {
+    private val FILES = Executors.newSingleThreadExecutor {
+        Thread(it, "Chatting Screenshot Files").apply { isDaemon = true }
+    }.also {
         Runtime.getRuntime().addShutdownHook(
             Thread {
                 it.shutdown()
@@ -60,16 +62,13 @@ object ChatScreenshot {
         )
     }
 
-    // one thread, so whatever was copied last is what stays on the clipboard
-    // separate from the files, as copying can wait for a render thread that is already gone when the game closes
-    private val CLIPBOARD = worker("Chatting Clipboard")
+    // counts up on the render thread, so a screenshot can tell that something newer was copied meanwhile
+    @Volatile
+    private var lastCopy = 0
 
     private val FORMATTING = Regex("§[0-9a-zA-Z]")
     //? if = 1.8.9
     //private val COLOR = Regex("§[0-9a-fA-Fr]")
-
-    private fun worker(name: String): ExecutorService =
-        Executors.newSingleThreadExecutor { Thread(it, name).apply { isDaemon = true } }
 
     @JvmStatic
     fun allowAwtClipboard() {
@@ -119,13 +118,9 @@ object ChatScreenshot {
         } else {
             FORMATTING.replace(fullMessage?.string ?: collect(lines), "")
         }
-        // waits for earlier screenshots, which would otherwise replace the text once they are done
-        CLIPBOARD.execute {
-            Minecraft.getInstance().execute {
-                ClipboardHelper.setString(text)
-                notifySuccess("Copied to clipboard", text)
-            }
-        }
+        lastCopy++
+        ClipboardHelper.setString(text)
+        notifySuccess("Copied to clipboard", text)
     }
 
     //~ if =1.8.9 'GuiMessage.Line' -> 'GuiMessage'
@@ -324,7 +319,9 @@ object ChatScreenshot {
         val save = copyMode != 1
         val clip = copyMode != 0
         val saved = CompletableFuture.runAsync({ if (save) saveFile(image) }, FILES)
-        CLIPBOARD.execute { finish(image, saved, save, clip) }
+        val copy = if (clip) ++lastCopy else 0
+        // not a shared thread, as OneConfig waits for a render thread task that Minecraft drops when disconnecting
+        thread(isDaemon = true, name = "Chatting Screenshot") { finish(image, saved, save, copy) }
     }
 
     //~ if =1.8.9 'NativeImage' -> 'BufferedImage'
@@ -336,11 +333,12 @@ object ChatScreenshot {
     }
 
     //~ if =1.8.9 'NativeImage' -> 'BufferedImage'
-    private fun finish(image: NativeImage, saved: CompletableFuture<Void>, save: Boolean, clip: Boolean) {
+    private fun finish(image: NativeImage, saved: CompletableFuture<Void>, save: Boolean, copy: Int) {
         try {
             saved.join()
+            val clip = copy != 0
             //~ if =1.8.9 'toBufferedImage(image)' -> 'image'
-            val copied = clip && copyToClipboard(toBufferedImage(image))
+            val copied = clip && copyToClipboard(toBufferedImage(image), copy)
             when {
                 save && copied -> notifySuccess("Chatting", "Screenshot saved to clipboard and file.")
                 copied -> notifySuccess("Chatting", "Screenshot saved to clipboard.")
@@ -358,13 +356,13 @@ object ChatScreenshot {
         }
     }
 
-    // AppKit wants its clipboard used on the main thread, which is the render thread
-    private fun copyToClipboard(image: BufferedImage?): Boolean =
-        if (DesktopHelper.isMac) {
-            CompletableFuture.supplyAsync({ ClipboardHelper.setImage(image) }, Minecraft.getInstance()).join()
-        } else {
-            ClipboardHelper.setImage(image)
-        }
+    private fun copyToClipboard(image: BufferedImage?, copy: Int): Boolean = when {
+        copy != lastCopy -> true // already replaced by something newer
+        // AppKit wants its clipboard used on the main thread, which is the render thread
+        DesktopHelper.isMac -> CompletableFuture.supplyAsync({ ClipboardHelper.setImage(image) }, Minecraft.getInstance())
+            .orTimeout(5, TimeUnit.SECONDS).join()
+        else -> ClipboardHelper.setImage(image)
+    }
 
     //? if > 1.8.9 {
     private fun toBufferedImage(image: NativeImage): BufferedImage? {
