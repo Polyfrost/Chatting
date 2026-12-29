@@ -49,6 +49,7 @@ import org.joml.Matrix4f
 
 object ChatScreenshot {
     private val LOGGER = LogManager.getLogger("Chatting")
+
     // finishes writing when the game closes, like vanilla does for its screenshots
     private val FILES = worker("Chatting Screenshot Files").also {
         Runtime.getRuntime().addShutdownHook(
