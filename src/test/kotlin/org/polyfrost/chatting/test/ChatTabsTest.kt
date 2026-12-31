@@ -140,6 +140,7 @@ class ChatTabsTest {
         Assertions.assertEquals("/pc hello", ChatTabs.applyPrefix("hello"))
         Assertions.assertEquals("", ChatTabs.applyPrefix(""))
         Assertions.assertEquals("  ", ChatTabs.applyPrefix("  "))
+        Assertions.assertEquals(" /lobby", ChatTabs.applyPrefix(" /lobby"))
     }
 
     private val gson = Gson()
