@@ -72,7 +72,7 @@ object ChatTabs {
     }
 
     fun applyPrefix(message: String): String {
-        if (!ChattingConfig.chatTabs || message.startsWith("/")) return message
+        if (!ChattingConfig.chatTabs || message.isBlank() || message.trimStart().startsWith("/")) return message
         val tab = currentTabs.firstOrNull { !it.prefix.isNullOrEmpty() } ?: return message
         return tab.prefix + message
     }

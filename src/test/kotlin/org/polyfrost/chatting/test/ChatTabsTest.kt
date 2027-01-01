@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.polyfrost.chatting.chat.ChatTab
 import org.polyfrost.chatting.chat.ChatTabs
+import org.polyfrost.chatting.config.ChattingConfig
 import java.nio.file.Path
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.readText
@@ -129,6 +130,17 @@ class ChatTabsTest {
             "Queue Party of 2 joined.",
             "Steve was whacked with a party balloon by Alex."
         )
+    }
+
+    @Test
+    fun `tab prefix is only added to messages with text`() {
+        ChattingConfig.hypixelOnlyChatTabs = false
+        ChatTabs.currentTabs.clear()
+        ChatTabs.currentTabs.add(hypixelTabs.first { it.name == "PARTY" })
+        Assertions.assertEquals("/pc hello", ChatTabs.applyPrefix("hello"))
+        Assertions.assertEquals("", ChatTabs.applyPrefix(""))
+        Assertions.assertEquals("  ", ChatTabs.applyPrefix("  "))
+        Assertions.assertEquals(" /lobby", ChatTabs.applyPrefix(" /lobby"))
     }
 
     private val gson = Gson()
