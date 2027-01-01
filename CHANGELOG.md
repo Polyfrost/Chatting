@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed chat tabs being lost when their file can't be read, the old file is now kept as a backup
 - Fixed a failed chat screenshot crashing the game on 1.21.1 and newer
 - Fixed chat shortcuts being lost when their file can't be read, the old file is now kept as a backup
+- Fixed the chat window's HUD settings resetting on every launch while the vanilla chat scale is set to 0%
 - Fixed chat tabs adding their prefix to empty messages and commands with a leading space on 1.21.1+
 
 ## [3.2.11] - 2026-12-25
