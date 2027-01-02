@@ -2,6 +2,7 @@ package org.polyfrost.chatting.config
 
 import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.oneconfig.api.config.v1.Config
+import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.annotations.Button
 import org.polyfrost.oneconfig.api.config.v1.annotations.Checkbox
 import org.polyfrost.oneconfig.api.config.v1.annotations.Color
@@ -14,6 +15,7 @@ import org.polyfrost.oneconfig.api.config.v1.annotations.Switch
 import net.minecraft.client.Minecraft
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindHelper
 import org.polyfrost.chatting.Chatting
+import org.polyfrost.chatting.chat.ChatButtons
 import org.polyfrost.chatting.chat.ChatDimensions
 import org.polyfrost.chatting.chat.ChatTabs
 import org.polyfrost.chatting.compat.ChatHeadsCompat
@@ -298,7 +300,7 @@ object ChattingConfig : Config(
 
     @Switch(
         title = "Button Shadow", category = "Buttons",
-        description = "Enable shadow for message buttons."
+        description = "Enable shadow for chat tab text."
     )
     var buttonShadow = true
 
@@ -514,6 +516,26 @@ object ChattingConfig : Config(
         addDependency("chatWidth", "customChatWidth")
         addDependency("focusedChatHeight", "customChatHeight")
         addDependency("unfocusedChatHeight", "customChatHeight")
+        addDependency("buttonShadow", "chatTabs")
+        addDependency("extendBG", "Chat Copying Button or Delete Chat Message Button") {
+            if (chatCopy || chatDelete) Property.Display.SHOWN else Property.Display.DISABLED
+        }
+        addDependency("screenshotForceShadow", "Text Shadow") {
+            if (textRenderType == 1) Property.Display.DISABLED else Property.Display.SHOWN
+        }
+        addDependency("screenshotBorder", "Text Shadow, Force Shadow and Include Background") {
+            if (textRenderType == 1 || screenshotForceShadow || screenshotBackground) Property.Display.DISABLED else Property.Display.SHOWN
+        }
+        for (option in listOf("copyMode", "screenshotBorder", "screenshotForceShadow", "screenshotBackground")) {
+            addDependency(option, "Chat Screenshot Button or Chat Copying Button") {
+                if (chatScreenshot || (hoverHighlight && chatCopy)) Property.Display.SHOWN else Property.Display.DISABLED
+            }
+        }
+        for (option in listOf("chatButtonColor", "chatButtonHoveredColor")) {
+            addDependency(option, "Any Chat Button") {
+                if (ChatButtons.hasPerLineButtons() || ChatButtons.hasGlobalButtons()) Property.Display.SHOWN else Property.Display.DISABLED
+            }
+        }
 
         for (option in listOf("customChatWidth", "chatWidth")) {
             addCallback(option) { ChatDimensions.refresh() }

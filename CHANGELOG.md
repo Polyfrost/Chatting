@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Updated to OneConfig 1.13.0
 - Reduced the freeze when taking a chat screenshot
 - Improved the performance of chat tabs and chat search on servers with many players
+- Button Shadow, Extend Chat Background, the button icon colors and the Screenshotting options are now grayed out while other options make them do nothing
 
 ### Fixed
 
