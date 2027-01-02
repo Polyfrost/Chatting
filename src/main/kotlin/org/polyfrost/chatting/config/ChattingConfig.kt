@@ -300,7 +300,7 @@ object ChattingConfig : Config(
 
     @Switch(
         title = "Button Shadow", category = "Buttons",
-        description = "Enable shadow for message buttons."
+        description = "Enable shadow for chat tab text."
     )
     var buttonShadow = true
 
