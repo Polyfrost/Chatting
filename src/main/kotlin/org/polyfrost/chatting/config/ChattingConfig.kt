@@ -15,6 +15,7 @@ import org.polyfrost.oneconfig.api.config.v1.annotations.Switch
 import net.minecraft.client.Minecraft
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindHelper
 import org.polyfrost.chatting.Chatting
+import org.polyfrost.chatting.chat.ChatButtons
 import org.polyfrost.chatting.chat.ChatDimensions
 import org.polyfrost.chatting.chat.ChatTabs
 import org.polyfrost.chatting.compat.ChatHeadsCompat
@@ -524,6 +525,16 @@ object ChattingConfig : Config(
         }
         addDependency("screenshotBorder", "Text Shadow, Force Shadow and Include Background") {
             if (textRenderType == 1 || screenshotForceShadow || screenshotBackground) Property.Display.DISABLED else Property.Display.SHOWN
+        }
+        for (option in listOf("copyMode", "screenshotBorder", "screenshotForceShadow", "screenshotBackground")) {
+            addDependency(option, "Chat Screenshot Button or Chat Copying Button") {
+                if (chatScreenshot || (hoverHighlight && chatCopy)) Property.Display.SHOWN else Property.Display.DISABLED
+            }
+        }
+        for (option in listOf("chatButtonColor", "chatButtonHoveredColor")) {
+            addDependency(option, "Any Chat Button") {
+                if (ChatButtons.hasPerLineButtons() || ChatButtons.hasGlobalButtons()) Property.Display.SHOWN else Property.Display.DISABLED
+            }
         }
 
         for (option in listOf("customChatWidth", "chatWidth")) {
