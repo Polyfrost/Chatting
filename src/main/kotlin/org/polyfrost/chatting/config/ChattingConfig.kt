@@ -2,6 +2,7 @@ package org.polyfrost.chatting.config
 
 import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.oneconfig.api.config.v1.Config
+import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.annotations.Button
 import org.polyfrost.oneconfig.api.config.v1.annotations.Checkbox
 import org.polyfrost.oneconfig.api.config.v1.annotations.Color
@@ -514,6 +515,16 @@ object ChattingConfig : Config(
         addDependency("chatWidth", "customChatWidth")
         addDependency("focusedChatHeight", "customChatHeight")
         addDependency("unfocusedChatHeight", "customChatHeight")
+        addDependency("buttonShadow", "chatTabs")
+        addDependency("extendBG", "Chat Copying Button or Delete Chat Message Button") {
+            if (chatCopy || chatDelete) Property.Display.SHOWN else Property.Display.DISABLED
+        }
+        addDependency("screenshotForceShadow", "Text Shadow") {
+            if (textRenderType == 1) Property.Display.DISABLED else Property.Display.SHOWN
+        }
+        addDependency("screenshotBorder", "Text Shadow, Force Shadow and Include Background") {
+            if (textRenderType == 1 || screenshotForceShadow || screenshotBackground) Property.Display.DISABLED else Property.Display.SHOWN
+        }
 
         for (option in listOf("customChatWidth", "chatWidth")) {
             addCallback(option) { ChatDimensions.refresh() }
